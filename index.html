@@ -1,0 +1,1614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Precalculus I — MTH 161</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"
+  onload="KATEX_READY=true; if(KATEX_PENDING){ KATEX_PENDING(); KATEX_PENDING=null; }"></script>
+<style>
+  :root {
+    --board: #1B3A2F;
+    --board-light: #24493B;
+    --board-edge: #0F241C;
+    --chalk: #F5F1E6;
+    --paper: #FBF8F2;
+    --paper-dim: #F0EAD9;
+    --ink: #22261F;
+    --ink-soft: #5B6055;
+    --gold: #C99A3A;
+    --gold-soft: #E7C878;
+    --brick: #AE4A3F;
+    --sage: #5F8267;
+    --line: #DED5BD;
+    --radius: 14px;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .display { font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif; }
+  a { color: inherit; }
+  button { font-family: inherit; cursor: pointer; }
+  button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  #app { max-width: 920px; margin: 0 auto; min-height: 100vh; background: var(--paper); }
+
+  /* ---- HEADER / CHALKBOARD ---- */
+  .board {
+    background: linear-gradient(180deg, var(--board) 0%, var(--board-light) 100%);
+    color: var(--chalk);
+    padding: 28px 28px 22px;
+    border-bottom: 10px solid var(--board-edge);
+    position: relative;
+  }
+  .board::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: -10px;
+    height: 10px;
+    background: repeating-linear-gradient(90deg, var(--gold) 0 18px, transparent 18px 36px);
+    opacity: .55;
+  }
+  .board-eyebrow {
+    font-size: 12px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--gold-soft);
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .board-title { font-size: 28px; margin: 0 0 6px; font-weight: 700; }
+  .board-sub { font-size: 14.5px; color: #CFE0D3; max-width: 560px; line-height: 1.5; margin: 0; }
+  .board-top-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+  .user-chip {
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.18);
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+  }
+  .user-chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold-soft); }
+  .link-btn {
+    background: none; border: none;
+    color: var(--gold-soft);
+    font-size: 12.5px;
+    text-decoration: underline;
+    padding: 0;
+  }
+
+  /* Progress rail */
+  .rail { display: flex; align-items: flex-start; margin-top: 22px; }
+  .rail-node { display: flex; flex-direction: column; align-items: center; flex: 1; position: relative; }
+  /* The connector line sits between nodes: it's on the right half of each node except the last */
+  .rail-node:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 15px;
+    left: 50%;
+    width: 100%;
+    height: 3px;
+    background: rgba(255,255,255,.22);
+    z-index: 0;
+    transition: background .3s;
+  }
+  .rail-node.completed:not(:last-child)::after { background: var(--gold); }
+  .rail-circle {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    border: 2.5px solid rgba(255,255,255,.4);
+    background: var(--board);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700;
+    z-index: 1;
+    color: var(--chalk);
+    transition: background .2s, border-color .2s;
+    position: relative;
+  }
+  .rail-circle.done { background: var(--gold); border-color: var(--gold); color: var(--board-edge); }
+  .rail-circle.current { border-color: var(--gold-soft); box-shadow: 0 0 0 4px rgba(201,154,58,.18); }
+  .rail-label { font-size: 10.5px; margin-top: 6px; color: #CFE0D3; text-align: center; max-width: 80px; line-height: 1.2; }
+
+  .overall-bar-wrap { margin-top: 18px; }
+  .overall-bar-label { display: flex; justify-content: space-between; font-size: 12px; color: #CFE0D3; margin-bottom: 5px; }
+  .bar-track { height: 9px; border-radius: 6px; background: rgba(255,255,255,.15); overflow: hidden; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, var(--gold-soft), var(--gold)); border-radius: 6px; transition: width .4s ease; }
+
+  /* ---- MAIN CONTENT ---- */
+  main { padding: 26px 28px 70px; }
+  .crumbs { font-size: 12.5px; color: var(--ink-soft); margin-bottom: 16px; }
+  .crumbs button { background: none; border: none; color: var(--sage); font-weight: 600; font-size: 12.5px; padding: 0; text-decoration: underline; }
+
+  .section-title { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+  .section-title .num { font-family: Georgia, serif; color: var(--gold); font-size: 15px; font-weight: 700; }
+  h1.page-title { font-size: 24px; margin: 0 0 4px; }
+  p.page-desc { color: var(--ink-soft); font-size: 14.5px; line-height: 1.55; margin: 0 0 22px; max-width: 640px; }
+
+  /* Module cards */
+  .module-grid { display: flex; flex-direction: column; gap: 14px; }
+  .module-card {
+    border: 1px solid var(--line);
+    background: var(--paper-dim);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    transition: border-color .15s, background .15s;
+    text-align: left;
+    width: 100%;
+  }
+  .module-card:hover { border-color: var(--gold); background: #F5EFDD; }
+  .module-badge {
+    width: 46px; height: 46px;
+    border-radius: 10px;
+    background: var(--board);
+    color: var(--chalk);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 17px; flex-shrink: 0;
+    font-family: Georgia, serif;
+    transition: background .2s;
+  }
+  .module-badge.complete { background: var(--gold); color: var(--board-edge); }
+  .module-info { flex: 1; min-width: 0; }
+  .module-info h3 { margin: 0 0 3px; font-size: 16.5px; }
+  .module-info p { margin: 0; font-size: 12.5px; color: var(--ink-soft); }
+  .module-progress-mini { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .module-progress-mini .bar-track { width: 120px; height: 6px; background: var(--line); }
+  .module-progress-mini .bar-fill { background: var(--sage); }
+  .module-progress-mini span { font-size: 11px; color: var(--ink-soft); font-weight: 600; }
+  .chev { color: var(--ink-soft); font-size: 20px; }
+
+  /* Lesson list */
+  .lesson-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 26px; }
+  .lesson-row {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    text-align: left;
+    width: 100%;
+    transition: border-color .15s;
+  }
+  .lesson-row:hover { border-color: var(--sage); }
+  .lesson-check {
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    border: 2px solid var(--line);
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+    color: #fff;
+    transition: background .2s, border-color .2s;
+  }
+  .lesson-check.done { background: var(--sage); border-color: var(--sage); }
+  .lesson-row-title { font-size: 14.5px; font-weight: 600; flex: 1; }
+  .lesson-row-sub { font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+
+  .quiz-cta {
+    border: 1.5px dashed var(--gold);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    background: #FBF3DD;
+    display: flex; align-items: center;
+    justify-content: space-between;
+    gap: 16px; flex-wrap: wrap;
+  }
+  .quiz-cta h4 { margin: 0 0 3px; font-size: 15.5px; }
+  .quiz-cta p { margin: 0; font-size: 12.5px; color: var(--ink-soft); }
+
+  .btn {
+    border-radius: 999px;
+    padding: 10px 20px;
+    font-size: 13.5px;
+    font-weight: 700;
+    border: none;
+    transition: background .15s, opacity .15s;
+  }
+  .btn-primary { background: var(--board); color: var(--chalk); }
+  .btn-primary:hover { background: var(--board-light); }
+  .btn-primary:disabled { opacity: .4; cursor: not-allowed; }
+  .btn-gold { background: var(--gold); color: var(--board-edge); }
+  .btn-gold:hover { background: var(--gold-soft); }
+  .btn-gold:disabled { opacity: .4; cursor: not-allowed; }
+  .btn-outline { background: none; border: 1.5px solid var(--ink-soft); color: var(--ink); }
+  .btn-outline:hover { border-color: var(--ink); }
+  .btn-outline:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* Lesson content */
+  .lesson-body {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 26px 28px;
+    line-height: 1.7;
+    font-size: 15px;
+  }
+  .lesson-body h2 { font-family: Georgia, serif; font-size: 19px; margin-top: 26px; }
+  .lesson-body h2:first-child { margin-top: 0; }
+  .lesson-body h3 { font-size: 15.5px; color: var(--sage); margin-top: 20px; margin-bottom: 6px; }
+  .lesson-body ul, .lesson-body ol { padding-left: 22px; }
+  .lesson-body li { margin-bottom: 4px; }
+  .lesson-body .example {
+    background: var(--paper-dim);
+    border-left: 4px solid var(--gold);
+    border-radius: 0 10px 10px 0;
+    padding: 14px 18px;
+    margin: 16px 0;
+    font-size: 14.5px;
+  }
+  .lesson-body .example strong { color: var(--board); }
+  .lesson-body .note {
+    background: #EEF3EE;
+    border-left: 4px solid var(--sage);
+    border-radius: 0 10px 10px 0;
+    padding: 12px 18px;
+    margin: 16px 0;
+    font-size: 13.5px;
+    color: #2f4a35;
+  }
+  .lesson-nav { display: flex; justify-content: space-between; margin-top: 22px; flex-wrap: wrap; gap: 10px; }
+
+  /* Quiz */
+  .quiz-progress { display: flex; gap: 6px; margin-bottom: 22px; }
+  .quiz-progress i { flex: 1; height: 5px; border-radius: 4px; background: var(--line); font-style: normal; transition: background .2s; }
+  .quiz-progress i.done { background: var(--sage); }
+  .quiz-progress i.current { background: var(--gold); }
+  .quiz-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; }
+  .quiz-q { font-size: 16.5px; font-weight: 600; margin-bottom: 20px; line-height: 1.5; }
+  .quiz-opts { display: flex; flex-direction: column; gap: 10px; }
+  .quiz-opt {
+    text-align: left;
+    padding: 13px 16px;
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    background: var(--paper);
+    font-size: 14.5px;
+    transition: border-color .12s, background .12s;
+    width: 100%;
+  }
+  .quiz-opt:hover:not(:disabled) { border-color: var(--sage); background: #f0f5f1; }
+  .quiz-opt.selected { border-color: var(--board); background: #EAF0EC; }
+  .quiz-opt.correct { border-color: var(--sage); background: #E1F0E4; }
+  .quiz-opt.incorrect { border-color: var(--brick); background: #FBEAE8; }
+  .quiz-opt:disabled { cursor: default; }
+  .quiz-feedback { margin-top: 16px; padding: 14px 16px; border-radius: 10px; font-size: 13.5px; line-height: 1.55; }
+  .quiz-feedback.correct { background: #E1F0E4; color: #2f5936; }
+  .quiz-feedback.incorrect { background: #FBEAE8; color: #7a2e27; }
+  .quiz-footer { display: flex; justify-content: flex-end; margin-top: 20px; }
+
+  /* Concept check panel */
+  .concept-panel { border: 1px solid var(--line); background: #fff; border-radius: var(--radius); padding: 22px 24px; margin-top: 20px; }
+  .concept-panel h4 { margin: 0 0 6px; font-size: 15.5px; }
+  .concept-panel > p { margin: 0 0 14px; font-size: 13px; color: var(--ink-soft); }
+  .concept-panel.done { background: #F2F8F3; border-color: var(--sage); }
+  .concept-panel.fail { background: #FBEAE8; border-color: var(--brick); }
+  .concept-panel.active { background: var(--paper-dim); }
+  .concept-panel .quiz-card { padding: 0; border: none; background: none; }
+  .concept-head { display: flex; gap: 12px; align-items: flex-start; }
+  .badge-check {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    background: var(--sage);
+    color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700;
+    flex-shrink: 0;
+    font-size: 14px;
+  }
+
+  /* Score screen */
+  .score-screen { text-align: center; padding: 40px 20px; }
+  .score-ring {
+    width: 140px; height: 140px;
+    border-radius: 50%;
+    margin: 0 auto 20px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 30px; font-weight: 700;
+    font-family: Georgia, serif;
+    position: relative;
+  }
+  .score-ring svg { position: absolute; top: 0; left: 0; transform: rotate(-90deg); }
+
+  /* Video links */
+  .khan-resource {
+    display: flex; align-items: center; gap: 12px;
+    border: 1px solid var(--line);
+    background: #fff;
+    border-radius: 12px;
+    padding: 13px 16px;
+    margin-bottom: 10px;
+    text-decoration: none;
+    color: var(--ink);
+    transition: border-color .15s, background .15s;
+  }
+  .khan-resource:hover { border-color: #14BF96; background: #EFFBF7; }
+  .khan-icon {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: #14BF96;
+    color: #fff;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+  .khan-resource-text { flex: 1; min-width: 0; }
+  .khan-resource-text strong { display: block; font-size: 13.5px; }
+  .khan-resource-text span { font-size: 11.5px; color: var(--ink-soft); }
+  .khan-resource-arrow { color: var(--ink-soft); font-size: 17px; flex-shrink: 0; }
+  .video-links-wrap { margin-bottom: 10px; }
+
+  /* Welcome / login */
+  .welcome-wrap { max-width: 420px; margin: 60px auto; text-align: center; padding: 0 20px; }
+  .welcome-wrap input {
+    width: 100%;
+    padding: 13px 16px;
+    border-radius: 10px;
+    border: 1.5px solid var(--line);
+    font-size: 15px;
+    margin: 18px 0;
+    font-family: inherit;
+    background: #fff;
+    color: var(--ink);
+  }
+  .welcome-wrap input:focus { outline: none; border-color: var(--gold); }
+
+  /* Loading / saving overlay */
+  .saving-toast {
+    position: fixed;
+    bottom: 20px; right: 20px;
+    background: var(--board);
+    color: var(--chalk);
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity .2s, transform .2s;
+    pointer-events: none;
+    z-index: 999;
+  }
+  .saving-toast.visible { opacity: 1; transform: translateY(0); }
+
+  /* Unlock hint */
+  .unlock-hint { font-size: 12px; color: var(--ink-soft); margin-top: 8px; }
+
+  footer.note-strip { padding: 16px 28px 40px; font-size: 11.5px; color: var(--ink-soft); text-align: center; }
+
+  @media (max-width: 560px) {
+    .board { padding: 20px 18px 18px; }
+    .board-title { font-size: 22px; }
+    main { padding: 20px 16px 60px; }
+    .rail-label { display: none; }
+    .lesson-body { padding: 18px 16px; }
+    .quiz-card { padding: 18px 16px; }
+    .score-ring { width: 120px; height: 120px; font-size: 24px; }
+    .score-ring svg { width: 120px; height: 120px; }
+  }
+</style>
+</head>
+<body>
+<div id="app" role="main"></div>
+<div id="saving-toast" class="saving-toast" aria-live="polite" aria-atomic="true"></div>
+
+<script>
+/* ===================== KaTeX DEFERRED RENDER ===================== */
+var KATEX_READY = false;
+var KATEX_PENDING = null;
+function renderMath(container) {
+  if (!container) return;
+  var doRender = function() {
+    if (window.renderMathInElement) {
+      try {
+        renderMathInElement(container, {
+          delimiters: [
+            { left: "$$", right: "$$", display: true },
+            { left: "$",  right: "$",  display: false }
+          ],
+          throwOnError: false
+        });
+      } catch(e) { /* silently skip KaTeX errors */ }
+    }
+  };
+  if (KATEX_READY) {
+    doRender();
+  } else {
+    KATEX_PENDING = doRender;
+  }
+}
+
+/* ===================== TOAST ===================== */
+var toastTimer = null;
+function showToast(msg) {
+  var t = document.getElementById('saving-toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add('visible');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function() { t.classList.remove('visible'); }, 1800);
+}
+
+/* ===================== COURSE CONTENT ===================== */
+var COURSE_TITLE = "Precalculus I";
+var COURSE_CODE  = "MTH 161";
+
+var VIDEO_LINKS = {
+  m1l1: [{title:"Using the Vertical Line Test",                                      channel:"Professor Leonard",           url:"https://www.youtube.com/watch?v=7j6kh8Z2H90"}],
+  m1l2: [{title:"How to Evaluate Functions",                                         channel:"Professor Leonard",           url:"https://www.youtube.com/watch?v=p1sGAHulT8w"}],
+  m1l3: [{title:"Finding the Domain of Functions",                                   channel:"Professor Leonard",           url:"https://www.youtube.com/watch?v=LvUCDcp6Z3k"}],
+  m1l4: [{title:"Composition of Functions",                                          channel:"Professor Leonard",           url:"https://www.youtube.com/watch?v=EsgHKmLSPVc"}],
+  m1l5: [{title:"Introduction to Graph Transformations",                             channel:"Professor Leonard",           url:"https://www.youtube.com/watch?v=sTCRB6hMsC4"}],
+  m1l6: [{title:"Finding Inverse Functions",                                         channel:"Professor Leonard",           url:"https://www.youtube.com/watch?v=fK7IPeeZoFE"}],
+  m2l1: [{title:"Graphing Quadratic Functions",                                      channel:"Professor Leonard",           url:"https://www.youtube.com/watch?v=VH4tzzBVbgA"}],
+  m2l2: [{title:"How To Graph Polynomial Functions Using End Behavior, Multiplicity & Zeros", channel:"The Organic Chemistry Tutor", url:"https://www.youtube.com/watch?v=a5x4lwnvHM0"}],
+  m2l3: [{title:"How to Use the Rational Zeros Theorem",                             channel:"Professor Leonard",           url:"https://www.youtube.com/watch?v=g7wEpxwgB3w"}],
+  m2l4: [{title:"Graphing Rational Functions",                                       channel:"Professor Leonard",           url:"https://www.youtube.com/watch?v=wHATRiYbPPA"}],
+  m2l5: [{title:"Inequalities with Rational Functions",                              channel:"Professor Leonard",           url:"https://www.youtube.com/watch?v=QSh1xcbYKZk"}],
+  m3l1: [{title:"Graphs of Exponential Functions",                                   channel:"Professor Leonard",           url:"https://www.youtube.com/watch?v=2w14jBb0e9Q"}],
+  m3l2: [{title:"Introduction to Logarithms and Their Graphs",                       channel:"Professor Leonard",           url:"https://www.youtube.com/watch?v=jfnTwz79PWU"}],
+  m3l3: [{title:"Properties of Logarithms",                                          channel:"Professor Leonard",           url:"https://www.youtube.com/watch?v=u0uScdsBPfk"}],
+  m3l4: [{title:"Solving Logarithmic Equations with Exponentials",                   channel:"Professor Leonard",           url:"https://www.youtube.com/watch?v=jNUyVClUQfc"}],
+  m3l5: [
+    {title:"Review of Compound Interest",   channel:"Professor Leonard", url:"https://www.youtube.com/watch?v=N1k25doMFww"},
+    {title:"Exponential Growth and Decay",  channel:"Professor Leonard", url:"https://www.youtube.com/watch?v=rO-C48LY2KY"}
+  ],
+  m4l1: [{title:"Solving 3 Variable Linear Systems", channel:"Mario's Math Tutoring", url:"https://www.youtube.com/watch?v=xkwSSOzuf3g"}],
+  m4l2: [{title:"Gaussian Elimination",              channel:"Dr. Trefor Bazett",     url:"https://www.youtube.com/watch?v=Ym4x0LcZRrA"}]
+};
+
+function khanResourceHTML(lessonId) {
+  var vids = VIDEO_LINKS[lessonId];
+  if (!vids || !vids.length) return '';
+  return '<div class="video-links-wrap">' + vids.map(function(v) {
+    return '<a class="khan-resource" href="' + v.url + '" target="_blank" rel="noopener noreferrer"' +
+           ' aria-label="Watch \'' + v.title + '\' on YouTube — ' + v.channel + '">' +
+           '<div class="khan-icon" aria-hidden="true">▶</div>' +
+           '<div class="khan-resource-text">' +
+             '<strong>' + v.title + '</strong>' +
+             '<span>' + v.channel + ' — watch on YouTube</span>' +
+           '</div>' +
+           '<div class="khan-resource-arrow" aria-hidden="true">↗</div>' +
+           '</a>';
+  }).join('') + '</div>';
+}
+
+var MODULES = [
+{
+  id:"m1", num:1, title:"Relations and Functions", short:"Functions",
+  desc:"The building blocks: what a function is, how to evaluate, combine, graph, and invert one.",
+  lessons:[
+    {id:"m1l1", title:"Relations vs. Functions", sub:"Definitions & the vertical line test", content:`
+      <h2>Relations vs. Functions</h2>
+      <p>A <strong>relation</strong> is simply any set of ordered pairs $(x,y)$. A <strong>function</strong> is a special kind of relation: one where every input $x$ produces <em>exactly one</em> output $y$. No input is allowed to map to two different outputs.</p>
+      <div class="example"><strong>Example.</strong> The set $\\{(1,2),(2,3),(1,4)\\}$ is <em>not</em> a function, because the input $x=1$ is paired with two different outputs, $2$ and $4$. The set $\\{(1,2),(2,3),(3,4)\\}$ <em>is</em> a function — each input appears only once.</div>
+      <h3>The Vertical Line Test</h3>
+      <p>Graphically, a curve represents a function exactly when no vertical line crosses it more than once. If you can draw a vertical line that hits the graph twice, some input has two outputs, and the graph fails to be a function.</p>
+      <div class="example"><strong>Example.</strong> The graph of $y=x^2$ passes the vertical line test — it's a function. The graph of $x=y^2$ (a sideways parabola) fails it: the vertical line $x=4$ crosses the curve at both $y=2$ and $y=-2$.</div>
+      <div class="note">Every function is a relation, but not every relation is a function. Think of "function" as a relation with a promise attached: one input, one output — guaranteed.</div>
+    `, checkBank:[
+      {q:"A set of ordered pairs is given: $\\{(2,5),(3,5),(4,5)\\}$. Is this a function?", opts:["Yes — each input has exactly one output","No — the output repeats","No — the inputs repeat","Cannot be determined"], correct:0, explain:"Repeated outputs are fine — a function only requires each input to map to exactly one output, which is true here."},
+      {q:"Which of these graphs would fail the vertical line test?", opts:["A circle","A straight line","An upward parabola","A square root curve"], correct:0, explain:"A circle has two $y$-values for most $x$-values, so a vertical line through its middle crosses it twice — it fails the test."},
+      {q:"If a vertical line crosses a graph twice, the graph is:", opts:["Definitely a function","Not a function","Always linear","Undefined"], correct:1, explain:"Two intersection points mean one input maps to two outputs, which violates the definition of a function."},
+      {q:"Which set of ordered pairs is a function?", opts:["$\\{(1,2),(1,3)\\}$","$\\{(0,4),(1,4),(2,4)\\}$","$\\{(5,1),(5,2)\\}$","$\\{(2,3),(2,-3)\\}$"], correct:1, explain:"In $\\{(0,4),(1,4),(2,4)\\}$ every input (0, 1, 2) is different, so each maps to exactly one output — it's a function."}
+    ]},
+    {id:"m1l2", title:"Evaluating Functions", sub:"Numerically and algebraically", content:`
+      <h2>Evaluating Functions</h2>
+      <p>Function notation $f(x)$ names the output of function $f$ for a given input $x$. To <strong>evaluate</strong> $f$ at some value, substitute that value everywhere the variable appears.</p>
+      <h3>Numerical evaluation</h3>
+      <div class="example"><strong>Example.</strong> Let $f(x) = 2x^2 - 3x + 1$. Find $f(-2)$.<br>
+      $f(-2) = 2(-2)^2 - 3(-2) + 1 = 2(4) + 6 + 1 = 8+6+1 = 15$</div>
+      <h3>Algebraic evaluation</h3>
+      <p>You can also evaluate a function at an <em>expression</em>, such as $a+h$, $-x$, or $x+2$. Substitute the whole expression in for the variable, then simplify.</p>
+      <div class="example"><strong>Example.</strong> For $f(x) = x^2 + 3x$, find $f(a+h)$.<br>
+      $f(a+h) = (a+h)^2 + 3(a+h) = a^2 + 2ah + h^2 + 3a + 3h$</div>
+      <div class="note">This "evaluate at an expression" skill is exactly what you need for the difference quotient later in this module.</div>
+    `, checkBank:[
+      {q:"If $f(x)=3x-4$, find $f(5)$.", opts:["$11$","$15$","$19$","$1$"], correct:0, explain:"$f(5)=3(5)-4=15-4=11$."},
+      {q:"If $f(x)=x^2+1$, find $f(-3)$.", opts:["$10$","$-8$","$8$","$-10$"], correct:0, explain:"$f(-3)=(-3)^2+1=9+1=10$."},
+      {q:"If $f(x)=2x+1$, find $f(a)$.", opts:["$2a+1$","$a+2$","$2a$","$2+a+1$"], correct:0, explain:"Substitute $a$ for $x$: $f(a)=2a+1$."},
+      {q:"Evaluating $f(x)$ at $x=c$ means:", opts:["Substituting $c$ for every $x$","Adding $c$ to $f(x)$","Solving $f(x)=c$","Graphing at $x=c$"], correct:0, explain:"Evaluation is substitution — replace every instance of the variable with the given value."}
+    ]},
+    {id:"m1l3", title:"Domain and Range", sub:"Including root and rational functions", content:`
+      <h2>Domain and Range</h2>
+      <p>The <strong>domain</strong> of a function is the complete set of allowable inputs ($x$-values). The <strong>range</strong> is the complete set of resulting outputs ($y$-values).</p>
+      <h3>Two common domain restrictions</h3>
+      <ul>
+        <li><strong>Denominators can't be zero.</strong> Any $x$-value that makes a denominator $0$ must be excluded.</li>
+        <li><strong>Even roots need non-negative radicands.</strong> For $\\sqrt{expression}$, the expression inside must be $\\ge 0$.</li>
+      </ul>
+      <div class="example"><strong>Example.</strong> Find the domain of $f(x) = \\sqrt{2x-6}$.<br>
+      Require $2x-6\\ge 0 \\Rightarrow x \\ge 3$. Domain: $[3,\\infty)$.</div>
+      <div class="example"><strong>Example.</strong> Find the domain of $g(x) = \\dfrac{1}{x^2-9}$.<br>
+      Denominator zero when $x^2=9$, i.e. $x=3$ or $x=-3$. Domain: $(-\\infty,-3)\\cup(-3,3)\\cup(3,\\infty)$.</div>
+      <div class="note">Range is often easier to see from a graph — ask "what $y$-values does this curve actually reach?"</div>
+    `, checkBank:[
+      {q:"What value must be excluded from the domain of $f(x)=\\dfrac{1}{x-5}$?", opts:["$x=5$","$x=0$","$x=-5$","None"], correct:0, explain:"The denominator $x-5$ is zero when $x=5$, so that value is excluded."},
+      {q:"What is required for the domain of $f(x)=\\sqrt{x+2}$?", opts:["$x+2\\ge 0$","$x+2>0$ always","$x+2\\le 0$","$x\\ne -2$"], correct:0, explain:"The expression under an even root must be non-negative, so $x+2\\ge 0$."},
+      {q:"What is the domain of $f(x)=\\sqrt{x-1}$ in interval notation?", opts:["$[1,\\infty)$","$(1,\\infty)$","$(-\\infty,1]$","$(-\\infty,\\infty)$"], correct:0, explain:"Require $x-1\\ge 0 \\Rightarrow x\\ge 1$, giving $[1,\\infty)$."},
+      {q:"Which function has domain \"all real numbers except $x=0$\"?", opts:["$f(x)=\\dfrac{1}{x}$","$f(x)=\\sqrt{x}$","$f(x)=x^2$","$f(x)=|x|$"], correct:0, explain:"$f(x)=1/x$ is undefined only when the denominator $x$ equals 0."}
+    ]},
+    {id:"m1l4", title:"Operations & Composition of Functions", sub:"Arithmetic combinations and the difference quotient", content:`
+      <h2>Combining Functions</h2>
+      <p>Given two functions $f$ and $g$, you can combine them arithmetically:</p>
+      <ul>
+        <li>$(f+g)(x) = f(x)+g(x)$</li>
+        <li>$(f-g)(x) = f(x)-g(x)$</li>
+        <li>$(fg)(x) = f(x)\\cdot g(x)$</li>
+        <li>$\\left(\\dfrac{f}{g}\\right)(x) = \\dfrac{f(x)}{g(x)}$, provided $g(x)\\ne 0$</li>
+      </ul>
+      <h3>Composition of Functions</h3>
+      <p>Composition <em>feeds one function's output into another</em>: $(f\\circ g)(x) = f(g(x))$. Compute the inside function first. Order matters — $f(g(x))$ is generally not the same as $g(f(x))$.</p>
+      <div class="example"><strong>Example.</strong> $f(x)=x+2$, $g(x)=x^2-1$. Find $(f\\circ g)(x)$.<br>
+      $(f\\circ g)(x) = f(g(x)) = f(x^2-1) = (x^2-1)+2 = x^2+1$</div>
+      <h3>The Difference Quotient</h3>
+      <p>The difference quotient $\\dfrac{f(x+h)-f(x)}{h}$ measures a function's average rate of change over a small interval — it's the algebraic seed of the derivative you'll meet in calculus.</p>
+      <div class="example"><strong>Example.</strong> For $f(x)=x^2$, find the difference quotient.<br>
+      $f(x+h)-f(x) = (x+h)^2 - x^2 = x^2+2xh+h^2-x^2 = 2xh+h^2$<br>
+      $\\dfrac{2xh+h^2}{h} = 2x+h$</div>
+    `, checkBank:[
+      {q:"If $f(x)=x+1$ and $g(x)=x^2$, find $(f\\circ g)(2)$.", opts:["$5$","$4$","$9$","$3$"], correct:0, explain:"$g(2)=4$, then $f(4)=4+1=5$."},
+      {q:"$(f+g)(x)$ means:", opts:["$f(x)+g(x)$","$f(g(x))$","$f(x)\\cdot g(x)$","$f(x)-g(x)$"], correct:0, explain:"Adding functions just adds their outputs: $(f+g)(x)=f(x)+g(x)$."},
+      {q:"Composition $(f\\circ g)(x)$ equals:", opts:["$f(g(x))$","$g(f(x))$","$f(x)g(x)$","$f(x)+g(x)$"], correct:0, explain:"$(f\\circ g)(x)$ means \"$f$ of $g$ of $x$\" — apply $g$ first, then feed the result into $f$."},
+      {q:"The difference quotient formula is:", opts:["$\\dfrac{f(x+h)-f(x)}{h}$","$\\dfrac{f(x)-f(h)}{x}$","$\\dfrac{f(x+h)}{h}$","$\\dfrac{f(x+h)+f(x)}{h}$"], correct:0, explain:"The difference quotient is defined as $\\dfrac{f(x+h)-f(x)}{h}$."}
+    ]},
+    {id:"m1l5", title:"Graphing Functions & Transformations", sub:"Parent functions and shifts, stretches, reflections", content:`
+      <h2>Parent Functions</h2>
+      <p>A handful of "parent" graphs are worth memorizing, since every transformed graph is built from one of them:</p>
+      <ul>
+        <li>Linear: $f(x) = x$</li>
+        <li>Absolute value: $f(x) = |x|$</li>
+        <li>Quadratic: $f(x) = x^2$</li>
+        <li>Cubic: $f(x) = x^3$</li>
+        <li>Square root: $f(x) = \\sqrt{x}$</li>
+      </ul>
+      <h3>Transformations</h3>
+      <p>Starting from a parent function $f(x)$, the form $a\\cdot f(x-h)+k$ transforms it as follows:</p>
+      <ul>
+        <li>$k$: vertical shift — up if $k>0$, down if $k&lt;0$</li>
+        <li>$h$: horizontal shift — right if $h>0$, left if $h&lt;0$ (note the sign flips inside the parentheses)</li>
+        <li>$|a|>1$: vertical stretch; $0&lt;|a|&lt;1$: vertical compression</li>
+        <li>$a&lt;0$: reflection over the $x$-axis</li>
+      </ul>
+      <div class="example"><strong>Example.</strong> Describe $g(x) = -2(x-3)^2+4$ as a transformation of $f(x)=x^2$.<br>
+      Shift right 3, stretch vertically by a factor of 2, reflect over the $x$-axis, then shift up 4. The vertex moves from $(0,0)$ to $(3,4)$, and the parabola opens downward.</div>
+    `, checkBank:[
+      {q:"The graph of $f(x)=(x+2)^2$ is the parent function $x^2$ shifted:", opts:["Left 2","Right 2","Up 2","Down 2"], correct:0, explain:"Inside the parentheses, $+2$ shifts the graph left 2 (the sign flips for horizontal shifts)."},
+      {q:"For $g(x)=-f(x)$, the transformation is a:", opts:["Reflection over the $x$-axis","Reflection over the $y$-axis","Vertical shift","Horizontal shift"], correct:0, explain:"Negating the output flips the graph over the $x$-axis."},
+      {q:"In $g(x)=3f(x)$, the graph is:", opts:["Vertically stretched by a factor of 3","Horizontally stretched by 3","Shifted up 3","Shifted right 3"], correct:0, explain:"Multiplying the whole function by 3 stretches it vertically by a factor of 3."},
+      {q:"The parent function for $f(x)=\\sqrt{x}$ is called the:", opts:["Square root function","Quadratic function","Cubic function","Absolute value function"], correct:0, explain:"$f(x)=\\sqrt{x}$ is itself one of the standard parent functions — the square root function."}
+    ]},
+    {id:"m1l6", title:"Inverse Functions", sub:"Finding and verifying inverses", content:`
+      <h2>Inverse Functions</h2>
+      <p>The inverse of $f$, written $f^{-1}$, "undoes" $f$: if $f$ takes $a$ to $b$, then $f^{-1}$ takes $b$ back to $a$. A function only has an inverse that is itself a function when the original is <strong>one-to-one</strong> (each output comes from only one input) — checked graphically with the <strong>horizontal line test</strong>.</p>
+      <h3>Finding an inverse algebraically</h3>
+      <ol>
+        <li>Replace $f(x)$ with $y$.</li>
+        <li>Swap $x$ and $y$.</li>
+        <li>Solve for $y$.</li>
+        <li>Replace $y$ with $f^{-1}(x)$.</li>
+      </ol>
+      <div class="example"><strong>Example.</strong> Find the inverse of $f(x) = 3x-5$.<br>
+      $y=3x-5 \\;\\rightarrow\\; x = 3y-5 \\;\\rightarrow\\; x+5=3y \\;\\rightarrow\\; y=\\dfrac{x+5}{3}$<br>
+      So $f^{-1}(x) = \\dfrac{x+5}{3}$.</div>
+      <h3>Verifying an inverse</h3>
+      <p>Confirm two functions are truly inverses by checking that composing them (in either order) returns $x$: $f(f^{-1}(x)) = x$ and $f^{-1}(f(x)) = x$.</p>
+    `, checkBank:[
+      {q:"A function has an inverse that is also a function only if the original is:", opts:["One-to-one","Even","Odd","Quadratic"], correct:0, explain:"Only one-to-one functions (each output from a unique input) have inverses that are themselves functions."},
+      {q:"To find an inverse algebraically, after swapping $x$ and $y$ you:", opts:["Solve for $y$","Solve for $x$","Graph the function","Take the derivative"], correct:0, explain:"After swapping variables, isolate $y$ to express the inverse function."},
+      {q:"If $f(2)=7$ and $f^{-1}$ exists, what is $f^{-1}(7)$?", opts:["$2$","$7$","$-2$","$\\frac{1}{7}$"], correct:0, explain:"An inverse undoes the original function, so $f^{-1}(7)=2$ since $f(2)=7$."},
+      {q:"Which test determines if a function is one-to-one from its graph?", opts:["Horizontal line test","Vertical line test","$y$-intercept test","Slope test"], correct:0, explain:"A function is one-to-one exactly when no horizontal line crosses its graph more than once."}
+    ]}
+  ],
+  quizBank:[
+    {q:"Which set of ordered pairs is <em>not</em> a function?", opts:["$\\{(1,2),(2,4),(3,6)\\}$","$\\{(0,0),(1,1),(2,4)\\}$","$\\{(2,3),(2,5),(4,1)\\}$","$\\{(-1,2),(0,2),(1,2)\\}$"], correct:2, explain:"In the third set, the input $x=2$ is paired with two different outputs (3 and 5), so it fails the definition of a function."},
+    {q:"If $f(x) = 2x^2 - 3x + 1$, what is $f(-2)$?", opts:["$15$","$3$","$-9$","$11$"], correct:0, explain:"$f(-2)=2(4)-3(-2)+1 = 8+6+1 = 15$."},
+    {q:"What is the domain of $f(x)=\\sqrt{2x-6}$?", opts:["$(-\\infty,3]$","$[3,\\infty)$","$(-\\infty,\\infty)$","$[6,\\infty)$"], correct:1, explain:"We need $2x-6\\ge 0$, which gives $x\\ge 3$, so the domain is $[3,\\infty)$."},
+    {q:"What is the domain of $g(x)=\\dfrac{1}{x^2-9}$?", opts:["All reals","All reals except $x=9$","All reals except $x=\\pm 3$","All reals except $x=0$"], correct:2, explain:"The denominator is zero when $x^2=9$, i.e. $x=3$ or $x=-3$, so those values must be excluded."},
+    {q:"If $f(x)=x+2$ and $g(x)=x^2-1$, what is $(f\\circ g)(x)$?", opts:["$x^2+1$","$x^2+3$","$x^2-1+x+2$","$(x+2)^2-1$"], correct:0, explain:"$(f\\circ g)(x)=f(g(x))=f(x^2-1)=(x^2-1)+2=x^2+1$."},
+    {q:"What is the difference quotient of $f(x)=x^2$?", opts:["$2x$","$2x+h$","$x+h$","$2xh+h^2$"], correct:1, explain:"$\\dfrac{f(x+h)-f(x)}{h} = \\dfrac{2xh+h^2}{h} = 2x+h$."},
+    {q:"The graph of $f(x)=|x-2|+3$ is the parent graph $|x|$ shifted how?", opts:["Left 2, down 3","Right 2, up 3","Left 2, up 3","Right 2, down 3"], correct:1, explain:"Inside the absolute value, $-2$ shifts right 2; the $+3$ outside shifts up 3."},
+    {q:"What is the inverse of $f(x) = \\dfrac{x-4}{3}$?", opts:["$f^{-1}(x)=3x+4$","$f^{-1}(x)=3x-4$","$f^{-1}(x)=\\dfrac{x+4}{3}$","$f^{-1}(x)=\\dfrac{x}{3}+4$"], correct:0, explain:"Swap and solve: $x=\\dfrac{y-4}{3} \\Rightarrow 3x=y-4 \\Rightarrow y=3x+4$."},
+    {q:"Which test determines whether a graph represents a function?", opts:["Horizontal line test","Vertical line test","Origin symmetry test","Leading coefficient test"], correct:1, explain:"A graph represents a function if and only if no vertical line intersects it more than once."},
+    {q:"For $f(x)=x^2+3x$, what is $f(a+h)$?", opts:["$a^2+h^2+3a+3h$","$a^2+2ah+h^2+3a+3h$","$a^2+2ah+3a$","$a^2+ah+3a+3h$"], correct:1, explain:"Substitute and expand: $(a+h)^2+3(a+h) = a^2+2ah+h^2+3a+3h$."}
+  ]
+},
+{
+  id:"m2", num:2, title:"Polynomial and Rational Functions", short:"Poly & Rational",
+  desc:"Quadratics, higher-degree polynomials, rational functions, and inequalities.",
+  lessons:[
+    {id:"m2l1", title:"Quadratic Functions", sub:"General form, vertex form, completing the square", content:`
+      <h2>Quadratic Functions</h2>
+      <p>The <strong>general form</strong> is $f(x) = ax^2+bx+c$. The <strong>standard (vertex) form</strong> is $f(x) = a(x-h)^2+k$, where $(h,k)$ is the vertex.</p>
+      <h3>Finding the vertex from general form</h3>
+      <p>Use $h = -\\dfrac{b}{2a}$, then find $k = f(h)$.</p>
+      <div class="example"><strong>Example.</strong> Find the vertex of $f(x)=2x^2-8x+5$.<br>
+      $h = -\\dfrac{-8}{2(2)} = \\dfrac{8}{4}=2$, then $f(2)=2(4)-16+5=8-16+5=-3$. Vertex: $(2,-3)$.</div>
+      <h3>Completing the square</h3>
+      <p>Completing the square converts general form directly to standard form, revealing the vertex algebraically.</p>
+      <div class="example"><strong>Example.</strong> Write $f(x)=x^2+6x+5$ in standard form.<br>
+      $f(x) = (x^2+6x+9)-9+5 = (x+3)^2-4$. Vertex: $(-3,-4)$.</div>
+      <h3>Graphing</h3>
+      <p>To graph a parabola, plot the vertex, determine orientation (opens up if $a>0$, down if $a&lt;0$), and find intercepts: the $y$-intercept is $f(0)=c$; $x$-intercepts come from solving $f(x)=0$.</p>
+    `, checkBank:[
+      {q:"In vertex form $f(x)=a(x-h)^2+k$, the vertex is located at:", opts:["$(h,k)$","$(k,h)$","$(-h,k)$","$(h,-k)$"], correct:0, explain:"By definition of standard/vertex form, the point $(h,k)$ is the vertex."},
+      {q:"For $f(x)=x^2-4x+3$, what is $h$ (the $x$-coordinate of the vertex)?", opts:["$2$","$-2$","$4$","$-4$"], correct:0, explain:"$h=-\\dfrac{b}{2a}=-\\dfrac{-4}{2(1)}=2$."},
+      {q:"A parabola opens downward when:", opts:["$a&lt;0$","$a>0$","$a=0$","$b&lt;0$"], correct:0, explain:"The sign of the leading coefficient $a$ determines orientation; negative $a$ opens the parabola downward."},
+      {q:"Completing the square is used to convert:", opts:["General form to vertex form","Vertex form to factored form","Factored form to general form","None of these"], correct:0, explain:"Completing the square rewrites $ax^2+bx+c$ into the vertex form $a(x-h)^2+k$."}
+    ]},
+    {id:"m2l2", title:"Higher-Order Polynomial Functions", sub:"Zeros, end behavior, and symmetry", content:`
+      <h2>Zeros and End Behavior</h2>
+      <p>A <strong>zero</strong> (or root) of $f$ is a value where $f(x)=0$. Real zeros are the $x$-intercepts of the graph.</p>
+      <h3>End behavior — the Leading Coefficient Test</h3>
+      <p>For large $|x|$, a polynomial behaves like its leading term. Look at the <strong>degree</strong> (even/odd) and the <strong>sign</strong> of the leading coefficient:</p>
+      <ul>
+        <li>Even degree, positive leading coeff: both ends rise ($\\to +\\infty$)</li>
+        <li>Even degree, negative leading coeff: both ends fall ($\\to -\\infty$)</li>
+        <li>Odd degree, positive leading coeff: falls left, rises right</li>
+        <li>Odd degree, negative leading coeff: rises left, falls right</li>
+      </ul>
+      <div class="example"><strong>Example.</strong> $f(x) = -3x^4+x-1$ has even degree (4) and a negative leading coefficient, so <em>both ends fall</em> toward $-\\infty$.</div>
+      <h3>Even and odd symmetry</h3>
+      <ul>
+        <li><strong>Even function:</strong> $f(-x)=f(x)$ — symmetric about the $y$-axis (e.g. $x^4-3x^2$).</li>
+        <li><strong>Odd function:</strong> $f(-x)=-f(x)$ — symmetric about the origin (e.g. $x^3-x$).</li>
+      </ul>
+      <h3>Multiplicity</h3>
+      <p>If $(x-r)$ appears an <em>even</em> number of times, the graph <strong>touches</strong> the $x$-axis at $r$ and turns around. If it appears an <em>odd</em> number of times, the graph <strong>crosses</strong> through.</p>
+    `, checkBank:[
+      {q:"For a polynomial with odd degree and a positive leading coefficient, the end behavior is:", opts:["Falls left, rises right","Rises left, falls right","Both ends rise","Both ends fall"], correct:0, explain:"Odd degree with a positive leading coefficient always falls on the left and rises on the right."},
+      {q:"A function where $f(-x)=f(x)$ is called:", opts:["Even","Odd","Neither","Linear"], correct:0, explain:"That's exactly the definition of an even function — symmetric about the $y$-axis."},
+      {q:"If $(x-2)$ appears with multiplicity 3 in a factorization, the graph at $x=2$:", opts:["Crosses the $x$-axis","Touches and turns around","Has a vertical asymptote","Has a hole"], correct:0, explain:"Odd multiplicity means the graph passes straight through the $x$-axis at that zero."},
+      {q:"A zero of a polynomial $f$ is a value where:", opts:["$f(x)=0$","$f(x)=1$","$f'(x)=0$","$x=0$"], correct:0, explain:"By definition, a zero (or root) is any input that makes the function's output equal to zero."}
+    ]},
+    {id:"m2l3", title:"Factoring & the Fundamental Theorem of Algebra", sub:"Rational Root Test and Linear Factorization", content:`
+      <h2>Factoring Higher-Degree Polynomials</h2>
+      <h3>Fundamental Theorem of Algebra</h3>
+      <p>A polynomial of degree $n$ has exactly $n$ complex roots, counted with multiplicity.</p>
+      <h3>Rational Root Test</h3>
+      <p>For a polynomial with integer coefficients, any rational root must be of the form $\\dfrac{p}{q}$, where $p$ is a factor of the constant term and $q$ is a factor of the leading coefficient.</p>
+      <div class="example"><strong>Example.</strong> For $2x^3-3x^2-8x+12$, the constant is 12 and leading coefficient is 2. Possible rational roots include $\\pm1,\\pm2,\\pm3,\\pm4,\\pm6,\\pm12,\\pm\\frac12,\\pm\\frac32$. Testing $x=2$: $2(8)-3(4)-16+12=0$ ✓ so $x=2$ is a root.</div>
+      <h3>Linear Factorization Theorem</h3>
+      <p>Once all roots are known, a degree-$n$ polynomial factors completely into $n$ linear factors: $f(x)=a(x-r_1)(x-r_2)\\cdots(x-r_n)$.</p>
+      <div class="example"><strong>Example.</strong> Factor $x^3-6x^2+11x-6$.<br>
+      Testing $x=1$: $1-6+11-6=0$ ✓. Divide out $(x-1)$ to get $x^2-5x+6=(x-2)(x-3)$.<br>
+      Full factorization: $(x-1)(x-2)(x-3)$.</div>
+    `, checkBank:[
+      {q:"By the Fundamental Theorem of Algebra, a degree-5 polynomial has how many complex roots (counted with multiplicity)?", opts:["$5$","$4$","$1$","$10$"], correct:0, explain:"The Fundamental Theorem guarantees exactly $n$ complex roots for a degree-$n$ polynomial."},
+      {q:"The Rational Root Test gives candidate roots $p/q$ where:", opts:["$p$ divides the constant term, $q$ divides the leading coefficient","$p$ divides the leading coefficient, $q$ divides the constant","Both $p$ and $q$ are leading coefficients","None of these"], correct:0, explain:"Candidates are factors of the constant term over factors of the leading coefficient."},
+      {q:"The Linear Factorization Theorem states a polynomial factors completely into:", opts:["Linear factors","Quadratic factors only","Prime numbers","Irrational factors"], correct:0, explain:"Once all roots are known, a polynomial breaks down entirely into first-degree (linear) factors."},
+      {q:"Testing $x=1$ in $x^3-6x^2+11x-6$ gives $0$. This means:", opts:["$(x-1)$ is a factor","$x=1$ is not a root","The polynomial has no real roots","None of these"], correct:0, explain:"By the Factor Theorem, if $f(1)=0$ then $(x-1)$ must be a factor of $f(x)$."}
+    ]},
+    {id:"m2l4", title:"Rational Functions", sub:"Asymptotes, holes, intercepts, and graphing", content:`
+      <h2>Rational Functions</h2>
+      <p>A rational function has the form $f(x)=\\dfrac{p(x)}{q(x)}$, where $p$ and $q$ are polynomials.</p>
+      <h3>Vertical asymptotes</h3>
+      <p>Occur at $x$-values where $q(x)=0$ <em>and</em> the factor does not cancel with the numerator.</p>
+      <h3>Horizontal asymptotes</h3>
+      <ul>
+        <li>Degree of numerator $&lt;$ degree of denominator: $y=0$</li>
+        <li>Degrees equal: $y = \\dfrac{\\text{leading coeff. of numerator}}{\\text{leading coeff. of denominator}}$</li>
+        <li>Degree of numerator $&gt;$ degree of denominator: no horizontal asymptote (may have a slant asymptote)</li>
+      </ul>
+      <h3>Holes</h3>
+      <p>If a factor cancels between numerator and denominator, the graph has a <strong>hole</strong> at the value that would have made that factor zero.</p>
+      <div class="example"><strong>Example.</strong> $f(x) = \\dfrac{x^2-1}{x^2-4}$. Denominator zero at $x=\\pm2$ (no cancellation) → vertical asymptotes $x=\\pm2$. Degrees equal (both 2) → horizontal asymptote $y=1$.</div>
+    `, checkBank:[
+      {q:"Vertical asymptotes occur where:", opts:["The denominator is zero and doesn't cancel with the numerator","The numerator is zero","The degree is even","$x=0$, always"], correct:0, explain:"A vertical asymptote appears where the denominator vanishes but the factor doesn't cancel."},
+      {q:"If the numerator's degree is less than the denominator's degree, the horizontal asymptote is:", opts:["$y=0$","$y=1$","There is none","$y=$ ratio of leading coefficients"], correct:0, explain:"When the denominator dominates, the function approaches 0."},
+      {q:"A hole in a rational function's graph occurs when:", opts:["A factor cancels between numerator and denominator","The degree is odd","There's no $y$-intercept","The leading coefficient is negative"], correct:0, explain:"Canceling a common factor removes what would be an asymptote, leaving a single missing point (a hole) instead."},
+      {q:"For $f(x)=\\dfrac{x^2-1}{x^2-4}$, what is the horizontal asymptote?", opts:["$y=1$","$y=0$","$y=-1$","There is none"], correct:0, explain:"The degrees of numerator and denominator are equal (both 2), so the asymptote is the ratio of leading coefficients, $1/1=1$."}
+    ]},
+    {id:"m2l5", title:"Polynomial & Rational Inequalities", sub:"Sign charts and the meaning of f(x) vs g(x)", content:`
+      <h2>Solving Inequalities</h2>
+      <h3>The test-point (sign chart) method</h3>
+      <ol>
+        <li>Move everything to one side so you have "expression $>0$" (or $&lt;,\\le,\\ge$).</li>
+        <li>Find all zeros of the numerator <em>and</em> denominator (rational case) — these are your boundary points.</li>
+        <li>Plot boundary points on a number line, creating intervals.</li>
+        <li>Test one point from each interval in the original expression to determine its sign.</li>
+        <li>Select intervals matching the inequality; use closed circles for $\\le,\\ge$ at zeros of the numerator (never at values making the denominator zero).</li>
+      </ol>
+      <div class="example"><strong>Example.</strong> Solve $x^2-x-6>0$.<br>
+      Factor: $(x-3)(x+2)>0$. Boundary points: $x=-2,\\,3$. Testing intervals gives $x&lt;-2$ or $x>3$.</div>
+      <div class="example"><strong>Example.</strong> Solve $\\dfrac{x-1}{x+2}\\le 0$.<br>
+      Boundary points $x=1$ (included, numerator zero) and $x=-2$ (excluded, denominator zero). Sign testing gives $-2&lt;x\\le 1$.</div>
+      <h3>Interpreting $f(x)=g(x)$ and $f(x)>g(x)$ graphically</h3>
+      <p>Solutions to $f(x)=g(x)$ are the $x$-coordinates where the two graphs <em>intersect</em>. Solutions to $f(x)>g(x)$ are every $x$-value where the graph of $f$ sits <em>above</em> the graph of $g$.</p>
+    `, checkBank:[
+      {q:"The first step in solving a polynomial inequality is to:", opts:["Move everything to one side and find the zeros","Graph both sides separately","Multiply both sides by $-1$","Factor out $x$ only"], correct:0, explain:"Getting one side to zero lets you find the boundary points that split the number line into test intervals."},
+      {q:"For rational inequalities, boundary points come from:", opts:["Zeros of both numerator and denominator","Only the numerator","Only the denominator","The $y$-intercept"], correct:0, explain:"Both the numerator's zeros and denominator's zeros can change the sign of the expression."},
+      {q:"Which $x$-value makes $(x-3)(x+2)>0$ true?", opts:["$x=5$","$x=0$","$x=-1$","$x=3$"], correct:0, explain:"At $x=5$: $(5-3)(5+2)=2(7)=14>0$. The other choices give non-positive results."},
+      {q:"At a boundary point from the denominator of a rational inequality, that point is:", opts:["Always excluded (open circle)","Always included","Included only if positive","Irrelevant to the solution"], correct:0, explain:"A value that makes the denominator zero is undefined, so it can never be in the solution set."}
+    ]}
+  ],
+  quizBank:[
+    {q:"What is the vertex of $f(x)=2x^2-8x+5$?", opts:["$(2,-3)$","$(-2,-3)$","$(4,5)$","$(2,5)$"], correct:0, explain:"$h=-\\dfrac{-8}{2(2)}=2$, and $f(2)=8-16+5=-3$, giving vertex $(2,-3)$."},
+    {q:"What is the end behavior of $f(x)=-3x^4+x-1$?", opts:["Both ends rise","Both ends fall","Falls left, rises right","Rises left, falls right"], correct:1, explain:"Even degree (4) with a negative leading coefficient means both ends fall toward $-\\infty$."},
+    {q:"Which of the following functions is even?", opts:["$f(x)=x^3-x$","$f(x)=x^4-3x^2$","$f(x)=x^2+2x$","$f(x)=x^3+x^2$"], correct:1, explain:"$f(x)=x^4-3x^2$ contains only even powers, so $f(-x)=f(x)$."},
+    {q:"By the Rational Root Test, which could NOT be a root of $2x^3-3x^2-8x+12$?", opts:["$2$","$\\frac{3}{2}$","$5$","$-2$"], correct:2, explain:"Possible rational roots must be $\\pm$(factor of 12)/(factor of 2). Since 5 is not a factor of 12, it can't appear."},
+    {q:"What are the vertical asymptotes of $f(x)=\\dfrac{x+1}{x^2-4}$?", opts:["$x=1$ only","$x=2$ and $x=-2$","$x=-1$ and $x=4$","There are none"], correct:1, explain:"The denominator is zero at $x=2,-2$, and neither cancels with the numerator."},
+    {q:"What is the horizontal asymptote of $f(x)=\\dfrac{3x^2+1}{x^2-4}$?", opts:["$y=0$","$y=3$","$y=-4$","There is none"], correct:1, explain:"Degrees are equal (both 2), so the horizontal asymptote is the ratio of leading coefficients: $y=3$."},
+    {q:"What is the solution to $x^2-x-6>0$?", opts:["$-2&lt;x&lt;3$","$x&lt;-2 \\text{ or } x>3$","$x>3$ only","$x&lt;-2$ only"], correct:1, explain:"Factoring gives $(x-3)(x+2)>0$; the expression is positive for $x&lt;-2$ or $x>3$."},
+    {q:"For $f(x)=(x-1)^2(x+3)$, what happens at $x=1$?", opts:["The graph crosses the $x$-axis","The graph touches and turns around","There is a vertical asymptote","There is a hole"], correct:1, explain:"$(x-1)$ has multiplicity 2 (even), so the graph touches and turns at $x=1$."},
+    {q:"A rational function has numerator degree 3 and denominator degree 1. What about horizontal asymptotes?", opts:["$y=0$","Ratio of leading coefficients","There is no horizontal asymptote","$y=1$"], correct:2, explain:"When the numerator's degree exceeds the denominator's, there is no horizontal asymptote."},
+    {q:"Solve $\\dfrac{x-1}{x+2}\\le 0$.", opts:["$-2&lt;x\\le 1$","$-2\\le x\\le 1$","$x\\le -2$ or $x\\ge 1$","$x&lt;1$"], correct:0, explain:"Boundary points are $x=1$ (included) and $x=-2$ (excluded). Testing intervals gives $-2&lt;x\\le1$."}
+  ]
+},
+{
+  id:"m3", num:3, title:"Exponential and Logarithmic Functions", short:"Exp & Log",
+  desc:"Growth, decay, logarithm properties, and solving exponential/log equations.",
+  lessons:[
+    {id:"m3l1", title:"Exponential Functions", sub:"Growth, decay, and their graphs", content:`
+      <h2>Exponential Functions</h2>
+      <p>An exponential function has the form $f(x) = a\\cdot b^x$, where $b>0$ and $b\\ne 1$. When $b>1$ the function models <strong>growth</strong>; when $0&lt;b&lt;1$ it models <strong>decay</strong>.</p>
+      <h3>Graph features</h3>
+      <ul>
+        <li>Horizontal asymptote at $y=0$ (the graph never touches or crosses it)</li>
+        <li>$y$-intercept at $(0,a)$</li>
+        <li>Domain: all real numbers; Range: $(0,\\infty)$ if $a>0$</li>
+      </ul>
+      <p>Transformations work as before: $f(x) = a\\cdot b^{x-h}+k$ shifts the horizontal asymptote to $y=k$.</p>
+      <div class="example"><strong>Example.</strong> $f(x) = 2^x - 3$ has horizontal asymptote $y=-3$ and $y$-intercept $(0, 2^0-3) = (0,-2)$.</div>
+      <h3>The natural exponential</h3>
+      <p>The special base $e \\approx 2.71828$ appears throughout continuous growth models: $f(x) = a\\cdot e^{kx}$.</p>
+    `, checkBank:[
+      {q:"For $f(x)=a\\cdot b^x$ with $b>1$, the function models:", opts:["Growth","Decay","No change","Oscillation"], correct:0, explain:"A base greater than 1 makes the function increase as $x$ increases — growth."},
+      {q:"What is the horizontal asymptote of $f(x)=5^x$?", opts:["$y=0$","$y=1$","$y=5$","$x=0$"], correct:0, explain:"Every basic exponential function $b^x$ approaches, but never reaches, $y=0$."},
+      {q:"For $f(x)=3^x-2$, what is the $y$-intercept?", opts:["$(0,-1)$","$(0,1)$","$(0,3)$","$(0,-2)$"], correct:0, explain:"$f(0)=3^0-2=1-2=-1$, giving the point $(0,-1)$."},
+      {q:"The natural exponential function uses base:", opts:["$e$","$10$","$2$","$\\pi$"], correct:0, explain:"The \"natural\" exponential is specifically $e^x$, where $e\\approx 2.71828$."}
+    ]},
+    {id:"m3l2", title:"Logarithmic Functions", sub:"The inverse of exponential functions", content:`
+      <h2>Logarithmic Functions</h2>
+      <p>The logarithm is the <strong>inverse</strong> of the exponential: $y = \\log_b(x)$ means the same thing as $b^y = x$.</p>
+      <div class="example"><strong>Example.</strong> $\\log_2(8) = 3$ because $2^3=8$.</div>
+      <h3>Graph features</h3>
+      <ul>
+        <li>Vertical asymptote at $x=0$</li>
+        <li>Domain: $(0,\\infty)$; Range: all real numbers</li>
+        <li>Passes through $(1,0)$ since $b^0=1$ for any base</li>
+      </ul>
+      <h3>Common bases</h3>
+      <ul>
+        <li><strong>Common log:</strong> $\\log(x) = \\log_{10}(x)$</li>
+        <li><strong>Natural log:</strong> $\\ln(x) = \\log_e(x)$</li>
+      </ul>
+      <div class="note">Because log and exponential functions are inverses, their graphs are mirror images across the line $y=x$.</div>
+    `, checkBank:[
+      {q:"$\\log_b(x)=y$ means the same thing as:", opts:["$b^y=x$","$x^y=b$","$y^x=b$","$b^x=y$"], correct:0, explain:"This is the defining relationship between logarithmic and exponential form."},
+      {q:"The domain of a logarithmic function $\\log_b(x)$ is:", opts:["$x>0$","All real numbers","$x\\ge 0$","$x&lt;0$"], correct:0, explain:"Logarithms are only defined for positive arguments, so the domain is $(0,\\infty)$."},
+      {q:"$\\log_3(9)$ equals:", opts:["$2$","$3$","$9$","$1$"], correct:0, explain:"$3^2=9$, so $\\log_3(9)=2$."},
+      {q:"The natural log $\\ln(x)$ uses which base?", opts:["$e$","$10$","$2$","$1$"], correct:0, explain:"$\\ln(x)$ is shorthand for $\\log_e(x)$."}
+    ]},
+    {id:"m3l3", title:"Properties of Logarithms", sub:"Product, quotient, power rules & change of base", content:`
+      <h2>Logarithm Properties</h2>
+      <p>These rules let you expand a complicated logarithm into simpler ones, or condense several into one:</p>
+      <ul>
+        <li><strong>Product rule:</strong> $\\log_b(MN) = \\log_b M + \\log_b N$</li>
+        <li><strong>Quotient rule:</strong> $\\log_b\\!\\left(\\dfrac{M}{N}\\right) = \\log_b M - \\log_b N$</li>
+        <li><strong>Power rule:</strong> $\\log_b(M^p) = p\\log_b M$</li>
+      </ul>
+      <div class="example"><strong>Example (expand).</strong> Expand $\\log_b\\!\\left(\\dfrac{x^2y}{z}\\right)$.<br>
+      $= \\log_b(x^2y) - \\log_b z = 2\\log_b x + \\log_b y - \\log_b z$</div>
+      <h3>Change of base formula</h3>
+      <p>Most calculators compute only $\\log$ (base 10) and $\\ln$ (base $e$). To evaluate any other base: $\\log_b(x) = \\dfrac{\\ln x}{\\ln b} = \\dfrac{\\log x}{\\log b}$.</p>
+      <div class="example"><strong>Example.</strong> $\\log_7(50) = \\dfrac{\\ln 50}{\\ln 7}$.</div>
+    `, checkBank:[
+      {q:"$\\log_b(MN)$ equals:", opts:["$\\log_b M + \\log_b N$","$\\log_b M - \\log_b N$","$\\log_b M \\cdot \\log_b N$","None of these"], correct:0, explain:"The product rule turns a log of a product into a sum of logs."},
+      {q:"$\\log_b(M^p)$ equals:", opts:["$p\\log_b M$","$\\log_b M + p$","$p+\\log_b M$","$(\\log_b M)^p$"], correct:0, explain:"The power rule lets you bring the exponent out front as a multiplier."},
+      {q:"The change of base formula says $\\log_b(x)$ equals:", opts:["$\\dfrac{\\ln x}{\\ln b}$","$\\dfrac{\\ln b}{\\ln x}$","$\\ln x \\cdot \\ln b$","$\\ln(x-b)$"], correct:0, explain:"Change of base divides the natural log of the argument by the natural log of the base."},
+      {q:"$\\log_2(1)$ equals:", opts:["$0$","$1$","$2$","Undefined"], correct:0, explain:"$2^0=1$, so $\\log_2(1)=0$ — true for any valid base."}
+    ]},
+    {id:"m3l4", title:"Solving Exponential & Logarithmic Equations", sub:"One-to-one property, inverse property, and extraneous solutions", content:`
+      <h2>Solving Equations</h2>
+      <h3>Exponential equations</h3>
+      <p>If both sides can be written with the <em>same base</em>, use the one-to-one property: $b^x=b^y \\Rightarrow x=y$. Otherwise, take a logarithm of both sides.</p>
+      <div class="example"><strong>Example.</strong> Solve $3^{x+1}=27$.<br>
+      $27=3^3$, so $3^{x+1}=3^3 \\Rightarrow x+1=3 \\Rightarrow x=2$.</div>
+      <h3>Logarithmic equations</h3>
+      <p>Convert to exponential form and solve. Because logarithms are only defined for positive arguments, <strong>always check for extraneous solutions</strong> — any answer making the original argument $\\le 0$ must be discarded.</p>
+      <div class="example"><strong>Example.</strong> Solve $\\log_2(x-1)=3$.<br>
+      Rewrite: $x-1 = 2^3 = 8 \\Rightarrow x=9$. Check: $x-1=8>0$ ✓, so $x=9$ is valid.</div>
+    `, checkBank:[
+      {q:"To solve $b^x=b^y$ when the bases match, you can conclude:", opts:["$x=y$","$x=b$","$y=b$","None of these"], correct:0, explain:"The one-to-one property of exponential functions lets you equate the exponents directly once bases match."},
+      {q:"Solve $2^x=16$.", opts:["$x=4$","$x=8$","$x=2$","$x=16$"], correct:0, explain:"$2^4=16$, so $x=4$."},
+      {q:"When solving logarithmic equations, you must always check for:", opts:["Extraneous solutions","Imaginary numbers","Negative bases","None of these"], correct:0, explain:"Since logs are only defined for positive arguments, any solution making the argument $\\le 0$ must be discarded."},
+      {q:"Solve $\\log_5(x)=2$.", opts:["$x=25$","$x=10$","$x=7$","$x=32$"], correct:0, explain:"Rewrite in exponential form: $x=5^2=25$."}
+    ]},
+    {id:"m3l5", title:"Applications", sub:"Compound interest and exponential growth/decay models", content:`
+      <h2>Applications</h2>
+      <h3>Compound interest</h3>
+      <p>For interest compounded $n$ times per year: $A = P\\!\\left(1+\\dfrac{r}{n}\\right)^{nt}$.</p>
+      <p>For <strong>continuous</strong> compounding: $A = Pe^{rt}$.</p>
+      <div class="example"><strong>Example.</strong> $\\$1000$ invested at $5\\%$ continuous interest for 10 years.<br>
+      $A = 1000e^{(0.05)(10)} = 1000e^{0.5} \\approx \\$1648.72$</div>
+      <h3>Growth and decay</h3>
+      <p>Population growth, radioactive decay, and similar processes follow $A(t) = A_0e^{kt}$, where $A_0$ is the initial amount and $k$ is the growth ($k>0$) or decay ($k&lt;0$) rate.</p>
+      <div class="note">Half-life problems use $A(t)=A_0\\!\\left(\\dfrac{1}{2}\\right)^{t/h}$, where $h$ is the half-life — a direct application of exponential decay.</div>
+    `, checkBank:[
+      {q:"The continuous compound interest formula is:", opts:["$A=Pe^{rt}$","$A=P(1+r)^t$","$A=Prt$","$A=P+rt$"], correct:0, explain:"Continuous compounding uses the natural exponential base $e$."},
+      {q:"In $A(t)=A_0e^{kt}$, if $k&lt;0$ the model represents:", opts:["Decay","Growth","No change","A spike"], correct:0, explain:"A negative rate constant $k$ makes the quantity shrink over time — decay."},
+      {q:"Half-life problems are a direct application of:", opts:["Exponential decay","Linear growth","Quadratic functions","Logarithmic growth only"], correct:0, explain:"A quantity repeatedly halving over fixed time intervals is the classic exponential decay scenario."},
+      {q:"In $A=P(1+r/n)^{nt}$, what does $n$ represent?", opts:["The number of compounding periods per year","The total number of years","The principal amount","The interest rate"], correct:0, explain:"$n$ is how many times per year interest is compounded (e.g. 12 for monthly)."}
+    ]}
+  ],
+  quizBank:[
+    {q:"What is the horizontal asymptote of $f(x)=2^x-3$?", opts:["$y=0$","$y=-3$","$y=2$","$y=3$"], correct:1, explain:"Subtracting 3 shifts the parent graph's asymptote from $y=0$ down to $y=-3$."},
+    {q:"Convert $\\log_2(8)=3$ to exponential form.", opts:["$2^3=8$","$3^2=8$","$8^3=2$","$3^8=2$"], correct:0, explain:"By definition, $\\log_b(x)=y$ means $b^y=x$, so $\\log_2(8)=3$ means $2^3=8$."},
+    {q:"Expand $\\log_b\\!\\left(\\dfrac{x^2y}{z}\\right)$.", opts:["$2\\log_b x+\\log_b y-\\log_b z$","$\\log_b x^2+\\log_b y+\\log_b z$","$2\\log_b x-\\log_b y-\\log_b z$","$\\log_b(x^2y)+\\log_b z$"], correct:0, explain:"Quotient rule splits off $-\\log_b z$; product rule splits the numerator; power rule gives $2\\log_b x$."},
+    {q:"Solve $3^{x+1}=27$.", opts:["$x=2$","$x=3$","$x=8$","$x=1$"], correct:0, explain:"$27=3^3$, so $x+1=3$, giving $x=2$."},
+    {q:"Solve $\\log_2(x-1)=3$.", opts:["$x=9$","$x=7$","$x=4$","$x=8$"], correct:0, explain:"Rewrite as $x-1=2^3=8$, so $x=9$; checking $x-1=8>0$ confirms it's valid."},
+    {q:"Simplify $\\log_5 25 + \\log_5\\!\\left(\\dfrac{1}{5}\\right)$.", opts:["$1$","$3$","$-1$","$2$"], correct:0, explain:"$\\log_5 25=2$ and $\\log_5(1/5)=-1$, so the sum is $2+(-1)=1$."},
+    {q:"Which formula models continuously compounded interest?", opts:["$A=P(1+r)^t$","$A=Pe^{rt}$","$A=P(1+r/n)^n$","$A=Prt$"], correct:1, explain:"Continuous compounding uses the natural exponential base $e$: $A=Pe^{rt}$."},
+    {q:"Which expression correctly applies the change of base formula for $\\log_7 50$?", opts:["$\\dfrac{\\ln 50}{\\ln 7}$","$\\dfrac{\\ln 7}{\\ln 50}$","$\\ln 50 - \\ln 7$","$\\ln(50-7)$"], correct:0, explain:"Change of base: $\\log_b x = \\dfrac{\\ln x}{\\ln b}$, so $\\log_7 50 = \\dfrac{\\ln 50}{\\ln 7}$."}
+  ]
+},
+{
+  id:"m4", num:4, title:"Systems of Equations", short:"Systems",
+  desc:"Solving three-variable linear systems using Gaussian elimination.",
+  lessons:[
+    {id:"m4l1", title:"Three-Variable Linear Systems", sub:"What a solution represents", content:`
+      <h2>Three-Variable Linear Systems</h2>
+      <p>A system of three linear equations in three unknowns ($x,y,z$) looks like:</p>
+      <div class="example">$\\begin{aligned}a_1x+b_1y+c_1z&=d_1\\\\a_2x+b_2y+c_2z&=d_2\\\\a_3x+b_3y+c_3z&=d_3\\end{aligned}$</div>
+      <p>Each equation represents a plane in three-dimensional space. A solution is an ordered triple $(x,y,z)$ satisfying all three equations simultaneously — geometrically, the point where all three planes intersect.</p>
+      <h3>Possible outcomes</h3>
+      <ul>
+        <li><strong>One solution:</strong> the planes meet at a single point.</li>
+        <li><strong>Infinitely many solutions:</strong> the planes intersect along a shared line (or are all identical).</li>
+        <li><strong>No solution:</strong> the planes never share a common point (e.g. two are parallel).</li>
+      </ul>
+    `, checkBank:[
+      {q:"Each equation in a 3-variable linear system represents:", opts:["A plane","A line","A single point","A curve"], correct:0, explain:"A linear equation in three variables graphs as a flat plane in 3D space."},
+      {q:"A solution to a 3-variable system is written as:", opts:["An ordered triple $(x,y,z)$","A single number","An ordered pair","A matrix only"], correct:0, explain:"Since there are three unknowns, a solution needs a value for each — an ordered triple."},
+      {q:"If three planes meet at exactly one point, the system has:", opts:["One solution","No solution","Infinitely many solutions","Two solutions"], correct:0, explain:"A single shared intersection point means exactly one solution."},
+      {q:"If two of the three planes are parallel and distinct, the system has:", opts:["No solution","One solution","Infinitely many solutions","Cannot be determined"], correct:0, explain:"Two parallel, non-identical planes never intersect, so the system has no common solution."}
+    ]},
+    {id:"m4l2", title:"Gaussian Elimination", sub:"Row operations and back-substitution, worked step by step", content:`
+      <h2>Gaussian Elimination</h2>
+      <p>Gaussian elimination solves a system by using row operations to reach <strong>row-echelon form</strong> — a triangular structure — then solving from the bottom up with <strong>back-substitution</strong>.</p>
+      <h3>Valid row operations</h3>
+      <ul>
+        <li>Swap two rows.</li>
+        <li>Multiply a row by a nonzero constant.</li>
+        <li>Add a multiple of one row to another row.</li>
+      </ul>
+      <h3>Worked example</h3>
+      <div class="example">Solve:
+      $\\begin{aligned}x+y+z&=6\\\\2x-y+z&=3\\\\x+2y-z&=2\\end{aligned}$
+      <br><br><strong>Step 1.</strong> Add equations 1 and 2 to eliminate $y$:<br>
+      $(x+y+z)+(2x-y+z)=6+3 \\;\\Rightarrow\\; 3x+2z=9 \\quad (A)$
+      <br><br><strong>Step 2.</strong> Subtract equation 3 from equation 1 to eliminate $x$:<br>
+      $(x+y+z)-(x+2y-z)=6-2 \\;\\Rightarrow\\; -y+2z=4 \\;\\Rightarrow\\; y=2z-4 \\quad (B)$
+      <br><br><strong>Step 3.</strong> From equation 1: $x = 6-y-z = 6-(2z-4)-z = 10-3z$. Substitute into (A):<br>
+      $3(10-3z)+2z=9 \\;\\Rightarrow\\; 30-9z+2z=9 \\;\\Rightarrow\\; -7z=-21 \\;\\Rightarrow\\; z=3$
+      <br><br><strong>Step 4 (back-substitute).</strong> $y=2(3)-4=2$, and $x=10-3(3)=1$.
+      <br><br><strong>Solution:</strong> $(x,y,z)=(1,2,3)$. Check in equation 2: $2(1)-2+3=3$ ✓</div>
+      <h3>Recognizing special cases</h3>
+      <p>If row reduction produces a row like $0=5$ (a false statement), the system is <strong>inconsistent</strong> — no solution. If it produces $0=0$, the equations are dependent — <strong>infinitely many solutions</strong>.</p>
+    `, checkBank:[
+      {q:"Gaussian elimination transforms a system into:", opts:["Row-echelon (triangular) form","A single equation","A graph","A matrix of all zeros"], correct:0, explain:"The goal is a triangular structure that makes back-substitution possible."},
+      {q:"After reaching triangular form, you solve the system using:", opts:["Back-substitution","Graphing","The quadratic formula","Factoring"], correct:0, explain:"Back-substitution solves the bottom equation first, then substitutes upward."},
+      {q:"Which of these is a valid row operation?", opts:["Adding a multiple of one row to another","Multiplying a row by 0","Deleting a row entirely","None of these"], correct:0, explain:"Adding a multiple of one row to another preserves the solution and is a core elimination move."},
+      {q:"A row that reduces to $0=0$ indicates:", opts:["Infinitely many solutions","No solution","A unique solution","An arithmetic error"], correct:0, explain:"A row of all zeros means one equation was redundant, leaving a dependent system with infinitely many solutions."}
+    ]}
+  ],
+  quizBank:[
+    {q:"In the system $x+y+z=6,\\; 2x-y+z=3,\\; x+2y-z=2$, what is the value of $z$?", opts:["$3$","$2$","$1$","$4$"], correct:0, explain:"Working through the elimination steps yields $z=3$, then $y=2$ and $x=1$."},
+    {q:"During Gaussian elimination, a row reduces to $0=5$. What does this mean?", opts:["Infinitely many solutions","No solution (inconsistent)","One solution, $x=5$","The system needs a 4th equation"], correct:1, explain:"A false numeric statement like $0=5$ means the system is inconsistent — it has no solution."},
+    {q:"During Gaussian elimination, a row reduces to $0=0$. What does this mean?", opts:["No solution","A unique solution","Infinitely many solutions (dependent)","An arithmetic error occurred"], correct:2, explain:"A row of all zeros ($0=0$) means one equation was redundant, leaving infinitely many solutions."},
+    {q:"What is the goal of row operations in Gaussian elimination?", opts:["Turn every entry into a 1","Reach row-echelon form for back-substitution","Multiply all rows together","Eliminate all constants"], correct:1, explain:"Row operations aim to reach triangular row-echelon form, after which back-substitution finds each variable."},
+    {q:"Which of these is NOT a valid row operation?", opts:["Swap two rows","Multiply a row by a nonzero constant","Multiply a row by 0","Add a multiple of one row to another"], correct:2, explain:"Multiplying a row by 0 destroys information and is not a valid (reversible) row operation."},
+    {q:"Geometrically, what does a solution $(x,y,z)$ represent?", opts:["The slope of a line","A point where three planes intersect","The area of a triangle","A vector's magnitude"], correct:1, explain:"Each linear equation in three variables describes a plane; a solution is the point common to all three planes."}
+  ]
+}
+];
+
+/* ===================== STATE ===================== */
+var PROFILE    = null;  // {name}
+var PROGRESS   = null;  // {m1:{checks:{},quizBestScore,quizAttempts,quizPassed,lastIds}, ...}
+var VIEW       = {screen:"loading"};
+var QUIZ_STATE = null;
+var CHECK_STATE = null;
+
+/* ---- Storage helpers with graceful fallback ---- */
+async function storageGet(key) {
+  try {
+    var result = await window.storage.get(key, false);
+    return result ? result.value : null;
+  } catch(e) {
+    return null; // key doesn't exist or storage unavailable
+  }
+}
+async function storageSet(key, value) {
+  try {
+    await window.storage.set(key, value, false);
+    return true;
+  } catch(e) {
+    console.warn('Storage write failed for key:', key, e);
+    return false;
+  }
+}
+
+function parseJSON(str, fallback) {
+  if (!str) return fallback;
+  try { return JSON.parse(str); } catch(e) { return fallback; }
+}
+
+/* ---- Progress structure ---- */
+function emptyProgress() {
+  var p = {};
+  MODULES.forEach(function(m) {
+    p[m.id] = { checks: {}, quizBestScore: 0, quizAttempts: 0, quizPassed: false, lastIds: [] };
+  });
+  return p;
+}
+
+function ensureProgress(prog) {
+  // Back-fill any missing module entries or fields
+  MODULES.forEach(function(m) {
+    if (!prog[m.id]) prog[m.id] = { checks: {}, quizBestScore: 0, quizAttempts: 0, quizPassed: false, lastIds: [] };
+    var mp = prog[m.id];
+    if (!mp.checks)        mp.checks = {};
+    if (mp.quizBestScore === undefined) mp.quizBestScore = 0;
+    if (mp.quizAttempts  === undefined) mp.quizAttempts  = 0;
+    if (mp.quizPassed    === undefined) mp.quizPassed    = false;
+    if (!Array.isArray(mp.lastIds))     mp.lastIds       = [];
+  });
+  return prog;
+}
+
+async function loadState() {
+  var profStr = await storageGet('mth161-profile');
+  PROFILE = parseJSON(profStr, null);
+
+  var progStr = await storageGet('mth161-progress');
+  var rawProg = parseJSON(progStr, null);
+  PROGRESS = rawProg ? ensureProgress(rawProg) : emptyProgress();
+}
+
+async function saveProgress() {
+  var ok = await storageSet('mth161-progress', JSON.stringify(PROGRESS));
+  if (ok) showToast('Progress saved');
+}
+async function saveProfile() {
+  await storageSet('mth161-profile', JSON.stringify(PROFILE));
+}
+
+/* ===================== PROGRESS HELPERS ===================== */
+function getCheck(p, lessonId) {
+  if (!p.checks[lessonId]) p.checks[lessonId] = { passed: false, bestScore: 0, attempts: 0 };
+  return p.checks[lessonId];
+}
+function lessonComplete(p, lessonId) {
+  var c = p.checks && p.checks[lessonId];
+  return !!(c && c.passed);
+}
+function moduleProgressPct(m) {
+  var p = PROGRESS[m.id];
+  var total = m.lessons.length + 1; // lessons + quiz
+  var done = m.lessons.filter(function(l) { return lessonComplete(p, l.id); }).length;
+  if (p.quizPassed) done += 1;
+  return Math.round((done / total) * 100);
+}
+function overallProgressPct() {
+  var sum = MODULES.reduce(function(acc, m) { return acc + moduleProgressPct(m); }, 0);
+  return Math.round(sum / MODULES.length);
+}
+
+/* ===================== RENDER HELPERS ===================== */
+function esc(str) {
+  // Escape HTML special chars — used for user-supplied strings only
+  return String(str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function railHTML(activeModuleId) {
+  return '<div class="rail" role="list" aria-label="Course modules">' +
+    MODULES.map(function(m) {
+      var pct     = moduleProgressPct(m);
+      var complete = pct === 100;
+      var current  = m.id === activeModuleId;
+      return '<div class="rail-node ' + (complete ? 'completed' : '') + '" role="listitem">' +
+        '<div class="rail-circle ' + (complete ? 'done' : '') + ' ' + (current ? 'current' : '') + '"' +
+             ' aria-label="Module ' + m.num + ': ' + m.short + (complete ? ' (complete)' : current ? ' (current)' : '') + '">' +
+          (complete ? '✓' : m.num) +
+        '</div>' +
+        '<div class="rail-label">' + m.short + '</div>' +
+      '</div>';
+    }).join('') +
+  '</div>';
+}
+
+function headerHTML(activeModuleId) {
+  var pct = overallProgressPct();
+  return '<div class="board">' +
+    '<div class="board-top-row">' +
+      '<div>' +
+        '<div class="board-eyebrow">' + COURSE_CODE + ' · Course Platform</div>' +
+        '<h1 class="board-title display">' + COURSE_TITLE + '</h1>' +
+        '<p class="board-sub">Power, polynomial, rational, exponential &amp; logarithmic functions, and systems of equations.</p>' +
+      '</div>' +
+      '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">' +
+        '<div class="user-chip"><span class="dot" aria-hidden="true"></span>' + esc(PROFILE ? PROFILE.name : 'Guest') + '</div>' +
+        '<button class="link-btn" id="btn-switch-user" aria-label="Switch user">switch user</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="overall-bar-wrap">' +
+      '<div class="overall-bar-label"><span>Overall course progress</span><span>' + pct + '%</span></div>' +
+      '<div class="bar-track" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100" aria-label="Overall progress">' +
+        '<div class="bar-fill" style="width:' + pct + '%"></div>' +
+      '</div>' +
+    '</div>' +
+    railHTML(activeModuleId) +
+  '</div>';
+}
+
+/* ===================== SCREENS ===================== */
+function renderWelcome() {
+  var app = document.getElementById('app');
+  app.innerHTML =
+    '<div class="board">' +
+      '<div class="board-eyebrow">' + COURSE_CODE + ' · Course Platform</div>' +
+      '<h1 class="board-title display">' + COURSE_TITLE + '</h1>' +
+      '<p class="board-sub">Power, polynomial, rational, exponential &amp; logarithmic functions, and systems of equations.</p>' +
+    '</div>' +
+    '<div class="welcome-wrap">' +
+      '<h2 class="display" style="font-size:21px;margin-top:0;">Welcome — what should we call you?</h2>' +
+      '<p style="color:var(--ink-soft);font-size:13.5px;">Your name personalizes the dashboard. Progress saves automatically as you go.</p>' +
+      '<label for="name-input" style="position:absolute;opacity:0;pointer-events:none;">Your name</label>' +
+      '<input type="text" id="name-input" placeholder="Your name" maxlength="40" autocomplete="name" />' +
+      '<button class="btn btn-gold" id="btn-start" style="width:100%;padding:13px;">Start learning</button>' +
+    '</div>' +
+    '<footer class="note-strip">Precalculus I · MTH 161 · Effective 2023-05-01</footer>';
+
+  var input = document.getElementById('name-input');
+  input.focus();
+
+  function go() {
+    var name = input.value.trim();
+    if (!name) {
+      input.style.borderColor = 'var(--brick)';
+      input.setAttribute('aria-invalid', 'true');
+      input.focus();
+      return;
+    }
+    input.style.borderColor = '';
+    input.removeAttribute('aria-invalid');
+    PROFILE = { name: name };
+    saveProfile();
+    VIEW = { screen: 'dashboard' };
+    render();
+  }
+
+  document.getElementById('btn-start').addEventListener('click', go);
+  input.addEventListener('keydown', function(e) { if (e.key === 'Enter') go(); });
+}
+
+function renderDashboard() {
+  var app = document.getElementById('app');
+  app.innerHTML =
+    headerHTML(null) +
+    '<main>' +
+      '<div class="section-title"><span class="num">Course Home</span></div>' +
+      '<h1 class="page-title">Your modules</h1>' +
+      '<p class="page-desc">Work through each module in order, or jump around. Every lesson has a short concept check — pass it to mark that lesson complete and unlock the chapter quiz.</p>' +
+      '<div class="module-grid">' +
+        MODULES.map(function(m) {
+          var pct      = moduleProgressPct(m);
+          var complete = pct === 100;
+          return '<button class="module-card" data-module="' + m.id + '" aria-label="' + esc(m.title) + ', ' + pct + '% complete">' +
+            '<div class="module-badge ' + (complete ? 'complete' : '') + '" aria-hidden="true">' + (complete ? '✓' : m.num) + '</div>' +
+            '<div class="module-info">' +
+              '<h3>' + m.title + '</h3>' +
+              '<p>' + m.desc + '</p>' +
+              '<div class="module-progress-mini">' +
+                '<div class="bar-track" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100">' +
+                  '<div class="bar-fill" style="width:' + pct + '%"></div>' +
+                '</div>' +
+                '<span>' + pct + '%</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="chev" aria-hidden="true">›</div>' +
+          '</button>';
+        }).join('') +
+      '</div>' +
+    '</main>' +
+    '<footer class="note-strip">Precalculus I · MTH 161 · Progress saves automatically.</footer>';
+
+  document.getElementById('btn-switch-user').addEventListener('click', switchUser);
+  app.querySelectorAll('.module-card').forEach(function(c) {
+    c.addEventListener('click', function() {
+      VIEW = { screen: 'module', moduleId: c.dataset.module };
+      render();
+    });
+  });
+}
+
+function renderModule() {
+  var m = MODULES.find(function(x) { return x.id === VIEW.moduleId; });
+  if (!m) { VIEW = { screen: 'dashboard' }; render(); return; }
+
+  var p = PROGRESS[m.id];
+  var lessonsDone  = m.lessons.filter(function(l) { return lessonComplete(p, l.id); }).length;
+  var allDone      = lessonsDone === m.lessons.length;
+
+  var app = document.getElementById('app');
+  app.innerHTML =
+    headerHTML(m.id) +
+    '<main>' +
+      '<div class="crumbs"><button id="crumb-home">Course Home</button> &nbsp;›&nbsp; Chapter ' + m.num + '</div>' +
+      '<div class="section-title"><span class="num">Chapter ' + m.num + '</span></div>' +
+      '<h1 class="page-title">' + m.title + '</h1>' +
+      '<p class="page-desc">' + m.desc + '</p>' +
+      '<div class="lesson-list">' +
+        m.lessons.map(function(l) {
+          var done = lessonComplete(p, l.id);
+          var c    = getCheck(p, l.id);
+          var sub  = done
+            ? l.sub + ' · Concept check passed (' + c.bestScore + '%)'
+            : (c.attempts > 0 ? l.sub + ' · Not yet passed (best ' + c.bestScore + '%)' : l.sub);
+          return '<button class="lesson-row" data-lesson="' + l.id + '" aria-label="' + esc(l.title) + (done ? ' (complete)' : '') + '">' +
+            '<div class="lesson-check ' + (done ? 'done' : '') + '" aria-hidden="true">' + (done ? '✓' : '') + '</div>' +
+            '<div style="flex:1;">' +
+              '<div class="lesson-row-title">' + l.title + '</div>' +
+              '<div class="lesson-row-sub">' + sub + '</div>' +
+            '</div>' +
+            '<div class="chev" aria-hidden="true">›</div>' +
+          '</button>';
+        }).join('') +
+      '</div>' +
+      '<div class="quiz-cta">' +
+        '<div>' +
+          '<h4>Chapter ' + m.num + ' Quiz</h4>' +
+          '<p>' + (p.quizAttempts > 0
+            ? 'Best score: ' + p.quizBestScore + '% · ' + p.quizAttempts + ' attempt(s)' + (p.quizPassed ? ' · Passed ✓' : '')
+            : 'Not attempted yet') + '</p>' +
+        '</div>' +
+        '<button class="btn ' + (allDone ? 'btn-gold' : 'btn-outline') + '" id="btn-take-quiz"' +
+          (allDone ? '' : ' disabled aria-disabled="true"') + '>' +
+          (p.quizAttempts > 0 ? 'Retake Quiz' : 'Take Quiz') +
+        '</button>' +
+      '</div>' +
+      (!allDone ? '<p class="unlock-hint">Pass each lesson\'s concept check (' + lessonsDone + '/' + m.lessons.length + ' done) to unlock the chapter quiz.</p>' : '') +
+    '</main>' +
+    '<footer class="note-strip">Precalculus I · MTH 161</footer>';
+
+  document.getElementById('crumb-home').addEventListener('click', function() { VIEW = { screen: 'dashboard' }; render(); });
+  document.getElementById('btn-switch-user').addEventListener('click', switchUser);
+
+  app.querySelectorAll('.lesson-row').forEach(function(r) {
+    r.addEventListener('click', function() {
+      CHECK_STATE = null;
+      VIEW = { screen: 'lesson', moduleId: m.id, lessonId: r.dataset.lesson };
+      render();
+    });
+  });
+
+  var quizBtn = document.getElementById('btn-take-quiz');
+  if (quizBtn && !quizBtn.disabled) {
+    quizBtn.addEventListener('click', function() { startQuiz(m.id); });
+  }
+}
+
+/* ---- Lesson + concept check ---- */
+function renderLesson() {
+  var m = MODULES.find(function(x) { return x.id === VIEW.moduleId; });
+  if (!m) { VIEW = { screen: 'dashboard' }; render(); return; }
+
+  var idx = m.lessons.findIndex(function(l) { return l.id === VIEW.lessonId; });
+  if (idx === -1) { VIEW = { screen: 'module', moduleId: m.id }; render(); return; }
+
+  var l           = m.lessons[idx];
+  var p           = PROGRESS[m.id];
+  var check       = getCheck(p, l.id);
+  var activeCheck = (CHECK_STATE && CHECK_STATE.lessonId === l.id) ? CHECK_STATE : null;
+
+  var app = document.getElementById('app');
+  app.innerHTML =
+    headerHTML(m.id) +
+    '<main>' +
+      '<div class="crumbs">' +
+        '<button id="crumb-home">Course Home</button> &nbsp;›&nbsp; ' +
+        '<button id="crumb-module">Chapter ' + m.num + '</button> &nbsp;›&nbsp; ' + m.num + '.' + (idx+1) +
+      '</div>' +
+      '<div class="section-title"><span class="num">' + m.num + '.' + (idx+1) + '</span></div>' +
+      '<h1 class="page-title">' + l.title + '</h1>' +
+      khanResourceHTML(l.id) +
+      '<div class="lesson-body" id="lesson-content">' + l.content + '</div>' +
+      '<div id="concept-panel-wrap">' + conceptPanelHTML(l, check, activeCheck) + '</div>' +
+      '<div class="lesson-nav">' +
+        '<div>' +
+          (idx > 0
+            ? '<button class="btn btn-outline" id="btn-prev">← Previous</button>'
+            : '<button class="btn btn-outline" id="btn-back-module">← Back to Chapter</button>') +
+        '</div>' +
+        '<div style="display:flex;gap:10px;">' +
+          (idx < m.lessons.length - 1
+            ? '<button class="btn btn-gold" id="btn-next">Next Lesson →</button>'
+            : '<button class="btn btn-gold" id="btn-back-module2">Back to Chapter →</button>') +
+        '</div>' +
+      '</div>' +
+    '</main>' +
+    '<footer class="note-strip">Precalculus I · MTH 161</footer>';
+
+  renderMath(document.getElementById('lesson-content'));
+  renderMath(document.getElementById('concept-panel-wrap'));
+
+  document.getElementById('crumb-home').addEventListener('click', function() { CHECK_STATE = null; VIEW = { screen: 'dashboard' }; render(); });
+  document.getElementById('crumb-module').addEventListener('click', function() { CHECK_STATE = null; VIEW = { screen: 'module', moduleId: m.id }; render(); });
+  document.getElementById('btn-switch-user').addEventListener('click', switchUser);
+
+  var backBtn  = document.getElementById('btn-back-module');
+  var backBtn2 = document.getElementById('btn-back-module2');
+  var prevBtn  = document.getElementById('btn-prev');
+  var nextBtn  = document.getElementById('btn-next');
+  if (backBtn)  backBtn.addEventListener('click',  function() { CHECK_STATE = null; VIEW = { screen: 'module', moduleId: m.id }; render(); });
+  if (backBtn2) backBtn2.addEventListener('click', function() { CHECK_STATE = null; VIEW = { screen: 'module', moduleId: m.id }; render(); });
+  if (prevBtn)  prevBtn.addEventListener('click',  function() { CHECK_STATE = null; VIEW = { screen: 'lesson', moduleId: m.id, lessonId: m.lessons[idx-1].id }; render(); });
+  if (nextBtn)  nextBtn.addEventListener('click',  function() { CHECK_STATE = null; VIEW = { screen: 'lesson', moduleId: m.id, lessonId: m.lessons[idx+1].id }; render(); });
+
+  wireConceptPanel(m, l, activeCheck);
+}
+
+function conceptPanelHTML(l, check, activeCheck) {
+  if (activeCheck) {
+    var q = activeCheck.questions[activeCheck.current];
+    var progress = activeCheck.questions.map(function(_, i) {
+      return '<i class="' + (i < activeCheck.current ? 'done' : '') + ' ' + (i === activeCheck.current ? 'current' : '') + '" aria-hidden="true"></i>';
+    }).join('');
+    var opts = q.shuffledOpts.map(function(o, i) {
+      return '<button class="quiz-opt" data-idx="' + i + '">' + o.t + '</button>';
+    }).join('');
+    return '<div class="concept-panel active" role="region" aria-label="Concept Check">' +
+      '<h4>Concept Check — ' + l.title + '</h4>' +
+      '<p>Question ' + (activeCheck.current + 1) + ' of ' + activeCheck.questions.length + ' · score 75% or higher to complete this lesson.</p>' +
+      '<div class="quiz-progress" role="progressbar" aria-valuenow="' + activeCheck.current + '" aria-valuemax="' + activeCheck.questions.length + '">' + progress + '</div>' +
+      '<div class="quiz-card">' +
+        '<div class="quiz-q" id="check-q">' + q.q + '</div>' +
+        '<div class="quiz-opts" id="check-opts">' + opts + '</div>' +
+        '<div id="check-feedback"></div>' +
+        '<div class="quiz-footer"><button class="btn btn-gold" id="btn-check-next" style="display:none;" aria-label="Continue to next question">Continue →</button></div>' +
+      '</div>' +
+    '</div>';
+  }
+  if (check.passed) {
+    return '<div class="concept-panel done" role="region" aria-label="Concept Check">' +
+      '<div class="concept-head">' +
+        '<div class="badge-check" aria-hidden="true">✓</div>' +
+        '<div>' +
+          '<h4>Concept Check Passed</h4>' +
+          '<p>Best score: ' + check.bestScore + '% · ' + check.attempts + ' attempt(s). This lesson counts toward your chapter progress.</p>' +
+        '</div>' +
+      '</div>' +
+      '<button class="btn btn-outline" id="btn-start-check" style="margin-top:10px;">Retake for practice</button>' +
+    '</div>';
+  }
+  if (check.attempts > 0) {
+    return '<div class="concept-panel fail" role="region" aria-label="Concept Check">' +
+      '<h4>Concept Check — ' + l.title + '</h4>' +
+      '<p>Your best score so far is ' + check.bestScore + '%. You need 75% or higher to complete this lesson. Questions shuffle each attempt.</p>' +
+      '<button class="btn btn-gold" id="btn-start-check">Try Again</button>' +
+    '</div>';
+  }
+  return '<div class="concept-panel" role="region" aria-label="Concept Check">' +
+    '<h4>Concept Check — ' + l.title + '</h4>' +
+    '<p>A quick ' + l.checkBank.length + '-question check to confirm you\'ve got this lesson. Score 75% or higher to mark it complete.</p>' +
+    '<button class="btn btn-gold" id="btn-start-check">Start Concept Check</button>' +
+  '</div>';
+}
+
+function wireConceptPanel(m, l, activeCheck) {
+  if (activeCheck) {
+    var q        = activeCheck.questions[activeCheck.current];
+    var answered = false;
+
+    document.querySelectorAll('#check-opts .quiz-opt').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        if (answered) return;
+        answered = true;
+        var idx     = parseInt(btn.dataset.idx, 10);
+        var chosen  = q.shuffledOpts[idx];
+        var correct = chosen.t === q.correctText;
+
+        document.querySelectorAll('#check-opts .quiz-opt').forEach(function(b) {
+          b.disabled = true;
+          var bOpt = q.shuffledOpts[parseInt(b.dataset.idx, 10)];
+          if (bOpt.t === q.correctText) b.classList.add('correct');
+          else if (b === btn)           b.classList.add('incorrect');
+        });
+
+        activeCheck.answers.push(correct);
+        if (correct) activeCheck.score++;
+
+        var fb = document.getElementById('check-feedback');
+        fb.innerHTML = '<div class="quiz-feedback ' + (correct ? 'correct' : 'incorrect') + '">' +
+          '<strong>' + (correct ? 'Correct!' : 'Not quite.') + '</strong> ' + q.explain +
+        '</div>';
+        renderMath(fb);
+
+        var nextBtn = document.getElementById('btn-check-next');
+        if (nextBtn) nextBtn.style.display = 'inline-block';
+      });
+    });
+
+    var nextBtn = document.getElementById('btn-check-next');
+    if (nextBtn) {
+      nextBtn.addEventListener('click', function() {
+        if (activeCheck.current < activeCheck.questions.length - 1) {
+          activeCheck.current++;
+          render();
+        } else {
+          finishConceptCheck(m, l);
+        }
+      });
+    }
+    return;
+  }
+
+  var startBtn = document.getElementById('btn-start-check');
+  if (startBtn) {
+    startBtn.addEventListener('click', function() { startConceptCheck(m, l); });
+  }
+}
+
+function shuffleArray(arr) {
+  var a = arr.slice();
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+  }
+  return a;
+}
+
+function startConceptCheck(m, l) {
+  var questions = shuffleArray(l.checkBank).map(function(q) {
+    var correctText    = q.opts[q.correct];
+    var shuffledOpts   = shuffleArray(q.opts.map(function(t, i) { return { t: t, i: i }; }));
+    return { q: q.q, shuffledOpts: shuffledOpts, correctText: correctText, explain: q.explain };
+  });
+  CHECK_STATE = { moduleId: m.id, lessonId: l.id, questions: questions, current: 0, score: 0, answers: [] };
+  render();
+}
+
+async function finishConceptCheck(m, l) {
+  var p     = PROGRESS[m.id];
+  var check = getCheck(p, l.id);
+  var pct   = Math.round((CHECK_STATE.score / CHECK_STATE.questions.length) * 100);
+  check.attempts++;
+  check.bestScore = Math.max(check.bestScore, pct);
+  if (pct >= 75) check.passed = true;
+  CHECK_STATE = null;
+  await saveProgress();
+  render();
+}
+
+/* ---- Chapter quiz ---- */
+function pickQuizQuestions(m) {
+  var bank   = m.quizBank;
+  var p      = PROGRESS[m.id];
+  var count  = Math.min(6, bank.length);
+  var lastIds = new Set(p.lastIds || []);
+
+  var pool = bank.map(function(q, i) { return i; }).filter(function(i) { return !lastIds.has(i); });
+  if (pool.length < count) {
+    // Not enough fresh questions — use the full bank
+    pool = bank.map(function(q, i) { return i; });
+  }
+  pool = shuffleArray(pool);
+  var chosen = pool.slice(0, count);
+
+  return chosen.map(function(i) {
+    return Object.assign({}, bank[i], { _bankIndex: i });
+  });
+}
+
+function startQuiz(moduleId) {
+  var m = MODULES.find(function(x) { return x.id === moduleId; });
+  var questions = pickQuizQuestions(m).map(function(q) {
+    var correctText  = q.opts[q.correct];
+    var shuffledOpts = shuffleArray(q.opts.map(function(t, i) { return { t: t, i: i }; }));
+    return Object.assign({}, q, { shuffledOpts: shuffledOpts, correctText: correctText });
+  });
+  QUIZ_STATE = { moduleId: moduleId, questions: questions, current: 0, answers: [], score: 0 };
+  VIEW = { screen: 'quiz', moduleId: moduleId };
+  render();
+}
+
+function renderQuiz() {
+  var m  = MODULES.find(function(x) { return x.id === VIEW.moduleId; });
+  if (!m) { VIEW = { screen: 'dashboard' }; render(); return; }
+
+  var qs = QUIZ_STATE;
+  var q  = qs.questions[qs.current];
+
+  var progress = qs.questions.map(function(_, i) {
+    return '<i class="' + (i < qs.current ? 'done' : '') + ' ' + (i === qs.current ? 'current' : '') + '" aria-hidden="true"></i>';
+  }).join('');
+
+  var opts = q.shuffledOpts.map(function(o, i) {
+    return '<button class="quiz-opt" data-idx="' + i + '">' + o.t + '</button>';
+  }).join('');
+
+  var app = document.getElementById('app');
+  app.innerHTML =
+    headerHTML(m.id) +
+    '<main>' +
+      '<div class="crumbs"><button id="crumb-module">Chapter ' + m.num + '</button> &nbsp;›&nbsp; Quiz</div>' +
+      '<h1 class="page-title">Chapter ' + m.num + ' Quiz</h1>' +
+      '<p class="page-desc">Question ' + (qs.current + 1) + ' of ' + qs.questions.length + '</p>' +
+      '<div class="quiz-progress" role="progressbar" aria-valuenow="' + qs.current + '" aria-valuemax="' + qs.questions.length + '">' + progress + '</div>' +
+      '<div class="quiz-card">' +
+        '<div class="quiz-q" id="quiz-q">' + q.q + '</div>' +
+        '<div class="quiz-opts" id="quiz-opts">' + opts + '</div>' +
+        '<div id="quiz-feedback"></div>' +
+        '<div class="quiz-footer"><button class="btn btn-gold" id="btn-next-q" style="display:none;" aria-label="Continue to next question">Continue →</button></div>' +
+      '</div>' +
+    '</main>' +
+    '<footer class="note-strip">Precalculus I · MTH 161</footer>';
+
+  renderMath(document.getElementById('quiz-q'));
+  renderMath(document.getElementById('quiz-opts'));
+
+  document.getElementById('crumb-module').addEventListener('click', function() {
+    VIEW = { screen: 'module', moduleId: m.id }; render();
+  });
+  document.getElementById('btn-switch-user').addEventListener('click', switchUser);
+
+  var answered = false;
+  app.querySelectorAll('.quiz-opt').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      if (answered) return;
+      answered = true;
+      var idx     = parseInt(btn.dataset.idx, 10);
+      var chosen  = q.shuffledOpts[idx];
+      var correct = chosen.t === q.correctText;
+
+      app.querySelectorAll('.quiz-opt').forEach(function(b) {
+        b.disabled = true;
+        var bOpt = q.shuffledOpts[parseInt(b.dataset.idx, 10)];
+        if (bOpt.t === q.correctText) b.classList.add('correct');
+        else if (b === btn)           b.classList.add('incorrect');
+      });
+
+      qs.answers.push(correct);
+      if (correct) qs.score++;
+
+      var fb = document.getElementById('quiz-feedback');
+      fb.innerHTML = '<div class="quiz-feedback ' + (correct ? 'correct' : 'incorrect') + '">' +
+        '<strong>' + (correct ? 'Correct!' : 'Not quite.') + '</strong> ' + q.explain +
+      '</div>';
+      renderMath(fb);
+
+      document.getElementById('btn-next-q').style.display = 'inline-block';
+    });
+  });
+
+  document.getElementById('btn-next-q').addEventListener('click', function() {
+    if (qs.current < qs.questions.length - 1) {
+      qs.current++;
+      renderQuiz(); // direct re-render without routing through render() for quiz mid-flow
+    } else {
+      finishQuiz();
+    }
+  });
+}
+
+async function finishQuiz() {
+  var m   = MODULES.find(function(x) { return x.id === QUIZ_STATE.moduleId; });
+  var p   = PROGRESS[m.id];
+  var pct = Math.round((QUIZ_STATE.score / QUIZ_STATE.questions.length) * 100);
+  p.quizAttempts++;
+  p.quizBestScore = Math.max(p.quizBestScore, pct);
+  p.lastIds       = QUIZ_STATE.questions.map(function(q) { return q._bankIndex; });
+  if (pct >= 70) p.quizPassed = true;
+  await saveProgress();
+  VIEW = { screen: 'quiz-result', moduleId: m.id, pct: pct };
+  render();
+}
+
+function renderQuizResult() {
+  var m    = MODULES.find(function(x) { return x.id === VIEW.moduleId; });
+  if (!m)  { VIEW = { screen: 'dashboard' }; render(); return; }
+
+  var pct    = VIEW.pct;
+  var passed = pct >= 70;
+  var r      = 60;
+  var circ   = 2 * Math.PI * r;
+  var offset = circ - (pct / 100) * circ;
+  var color  = passed ? 'var(--sage)' : 'var(--brick)';
+
+  var app = document.getElementById('app');
+  app.innerHTML =
+    headerHTML(m.id) +
+    '<main>' +
+      '<div class="score-screen">' +
+        '<div class="score-ring" style="color:' + color + ';" role="img" aria-label="Score: ' + pct + '%">' +
+          '<svg width="140" height="140" aria-hidden="true">' +
+            '<circle cx="70" cy="70" r="' + r + '" stroke="var(--line)" stroke-width="10" fill="none"/>' +
+            '<circle cx="70" cy="70" r="' + r + '" stroke="' + color + '" stroke-width="10" fill="none"' +
+              ' stroke-dasharray="' + circ + '" stroke-dashoffset="' + offset + '" stroke-linecap="round"/>' +
+          '</svg>' +
+          pct + '%' +
+        '</div>' +
+        '<h1 class="page-title" style="justify-content:center;">' + (passed ? 'Chapter Passed! 🎉' : "Almost there — let's try again") + '</h1>' +
+        '<p class="page-desc" style="margin:0 auto 22px;text-align:center;">' +
+          (passed
+            ? 'You scored ' + pct + '% on the Chapter ' + m.num + ' quiz. A score of 70% or higher passes the chapter.'
+            : 'You scored ' + pct + '%. You need 70% to pass — review the lessons and retake with a fresh set of questions.') +
+        '</p>' +
+        '<div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">' +
+          '<button class="btn btn-outline" id="btn-review">Review Chapter</button>' +
+          '<button class="btn btn-gold" id="btn-retake">' + (passed ? 'Retake for practice' : 'Retake Quiz') + '</button>' +
+          (passed ? '<button class="btn btn-primary" id="btn-continue">Back to Course Home</button>' : '') +
+        '</div>' +
+      '</div>' +
+    '</main>' +
+    '<footer class="note-strip">Precalculus I · MTH 161</footer>';
+
+  document.getElementById('btn-switch-user').addEventListener('click', switchUser);
+  document.getElementById('btn-review').addEventListener('click', function() { VIEW = { screen: 'module', moduleId: m.id }; render(); });
+  document.getElementById('btn-retake').addEventListener('click', function() { startQuiz(m.id); });
+  var cont = document.getElementById('btn-continue');
+  if (cont) cont.addEventListener('click', function() { VIEW = { screen: 'dashboard' }; render(); });
+}
+
+function switchUser() {
+  PROFILE    = null;
+  QUIZ_STATE = null;
+  CHECK_STATE = null;
+  VIEW = { screen: 'welcome' };
+  render();
+}
+
+/* ===================== ROUTER ===================== */
+function render() {
+  var s = VIEW.screen;
+  if (s === 'welcome')     return renderWelcome();
+  if (s === 'dashboard')   return renderDashboard();
+  if (s === 'module')      return renderModule();
+  if (s === 'lesson')      return renderLesson();
+  if (s === 'quiz')        return renderQuiz();
+  if (s === 'quiz-result') return renderQuizResult();
+  // Fallback
+  VIEW = { screen: 'dashboard' };
+  render();
+}
+
+/* ===================== INIT ===================== */
+async function init() {
+  document.getElementById('app').innerHTML =
+    '<div style="padding:60px;text-align:center;color:var(--ink-soft);">Loading your course…</div>';
+
+  // Gracefully handle absence of storage API (e.g. outside artifact environment)
+  if (typeof window.storage === 'undefined') {
+    window.storage = {
+      get: function() { return Promise.resolve(null); },
+      set: function() { return Promise.resolve(null); }
+    };
+  }
+
+  await loadState();
+  VIEW = PROFILE ? { screen: 'dashboard' } : { screen: 'welcome' };
+  render();
+}
+init();
+</script>
+</body>
+</html>
